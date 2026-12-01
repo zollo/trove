@@ -57,8 +57,8 @@ export default function GoogleCallback() {
   }, [loading, params, navigate, acceptToken, setUser]);
 
   return (
-    <div className="center-screen">
-      <div className="card" style={{ width: "100%", maxWidth: 400 }}>
+    <div className="center-screen brand-backdrop">
+      <div className="card auth-card">
         {error ? (
           <>
             <div className="alert error">{error}</div>

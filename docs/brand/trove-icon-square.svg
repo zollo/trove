@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs><linearGradient id="tile" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#2b1b80"/><stop offset="0.55" stop-color="#5b1fb0"/><stop offset="1" stop-color="#7c1fc8"/></linearGradient><radialGradient id="shine" cx=".22" cy=".12" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+  <rect width="512" height="512" rx="0" fill="url(#tile)"/>
+  <g stroke="#2b1b80" stroke-opacity=".18" stroke-width="3" stroke-linejoin="round">
+    <polygon points="186,128 326,128 288,200 224,200" fill="#ffffff"/>
+    <polygon points="118,200 186,128 224,200" fill="#f3ecff"/>
+    <polygon points="326,128 394,200 288,200" fill="#ddd6fe"/>
+    <polygon points="118,200 224,200 256,398" fill="#ede9fe"/>
+    <polygon points="224,200 288,200 256,398" fill="#ffffff"/>
+    <polygon points="288,200 394,200 256,398" fill="#c4b5fd"/>
+  </g>
+  <path d="M410 62 L420 90 L448 100 L420 110 L410 138 L400 110 L372 100 L400 90 Z" fill="#ffffff"/>
+  <path d="M112 330 L118 346 L134 352 L118 358 L112 374 L106 358 L90 352 L106 346 Z" fill="#ffffff" opacity=".7"/>
+</svg>

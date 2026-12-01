@@ -343,6 +343,11 @@ cosign verify "$IMAGE" \
 gh attestation verify "oci://$IMAGE" --repo zollo/trove
 ```
 
+## Brand
+
+Logo, app icons, colours and UI rules are in [`docs/brand/`](docs/brand/README.md).
+Trove shares its palette and header style with Navi; `make brand` rebuilds the icons.
+
 ## Project layout
 
 ```

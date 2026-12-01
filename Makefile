@@ -57,3 +57,7 @@ frontend-test: ## Run frontend tests
 .PHONY: shell
 shell: ## Open a shell in the backend container
 	$(COMPOSE) exec backend sh
+
+.PHONY: brand
+brand: ## Rebuild the logo files and app icons (needs: pip install cairosvg pillow)
+	python3 docs/brand/build_assets.py

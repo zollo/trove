@@ -4,6 +4,7 @@ import { api, ApiError } from "../api/client";
 import GoogleButton from "../components/GoogleButton";
 import { useAuth } from "../context/AuthContext";
 import type { AuthConfig } from "../types";
+import Brand from "../components/Brand";
 
 export default function Register() {
   const { register } = useAuth();
@@ -38,11 +39,10 @@ export default function Register() {
   };
 
   return (
-    <div className="center-screen">
-      <div className="card" style={{ width: "100%", maxWidth: 400 }}>
-        <div className="brand" style={{ marginBottom: 8 }}>
-          <img src="/favicon.svg" alt="" />
-          Trove
+    <div className="center-screen brand-backdrop">
+      <div className="card auth-card">
+        <div className="brand">
+          <Brand />
         </div>
         <p className="subtitle">Create your candidate account.</p>
         {error && <div className="alert error">{error}</div>}

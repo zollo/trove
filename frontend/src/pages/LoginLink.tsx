@@ -46,8 +46,8 @@ export default function LoginLinkPage() {
   }, [loading, needsConfirm, token, acceptToken, navigate]);
 
   return (
-    <div className="center-screen">
-      <div className="card" style={{ width: "100%", maxWidth: 400 }}>
+    <div className="center-screen brand-backdrop">
+      <div className="card auth-card">
         {error ? (
           <>
             <div className="alert error">{error}</div>

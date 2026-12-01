@@ -64,7 +64,7 @@ def chest_t(small: bool = False) -> tuple[Polygon, Polygon]:
     return affinity.translate(t, 0, dy), affinity.translate(sides, 0, dy)
 
 
-def d(geom) -> str:
+def svg_path(geom) -> str:
     out = []
     for g in getattr(geom, "geoms", [geom]):
         for ring in [g.exterior, *g.interiors]:
@@ -79,7 +79,9 @@ def grad(gid: str, stops=GRADIENT) -> str:
 
 def mark(t_fill: str, side_fill: str, small: bool = False) -> str:
     t, sides = chest_t(small)
-    return f'<path fill="{t_fill}" d="{d(t)}"/><path fill="{side_fill}" d="{d(sides)}"/>'
+    return (
+        f'<path fill="{t_fill}" d="{svg_path(t)}"/><path fill="{side_fill}" d="{svg_path(sides)}"/>'
+    )
 
 
 def tile(radius: int = 56, scale: float = 0.8, small: bool = False) -> str:

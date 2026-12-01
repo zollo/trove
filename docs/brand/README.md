@@ -3,25 +3,43 @@
 ![Trove brand kit](brand-kit.png)
 
 Trove shares the Zollo look with [Navi](https://navi.zollo.net): the same violet
-gradient tile, palette, system font stack and header. Trove's mark is a faceted
-gem with a sparkle (a *trove* of good openings), drawn white on the tile.
+gradient tile, palette, system font stack and header.
+
+**The mark: Chest T.** A T whose crossbar is a treasure-chest lid and whose stem is
+the latch, with the chest body split either side and a sparkle cut into the lid: the
+name's letter and the "trove" in one shape. On the tile the T is white and the chest
+sides lavender (`#ddd6fe`); every one-colour version keeps the same shapes.
 
 ## Files
 
 | File | Use |
 |---|---|
-| `trove-icon.svg` | Master app icon (rounded tile). Also `frontend/public/favicon.svg`. |
-| `trove-icon-square.svg` | Square tile, for places that round corners themselves. |
-| `trove-icon-maskable.svg` | Full-bleed tile, gem inside the 80% safe zone (PWA maskable). |
-| `trove-mark-white.svg` / `trove-mark-violet.svg` | Gem alone, one colour, for use on the gradient or on light backgrounds. |
-| `trove-lockup-light.svg` / `trove-lockup-dark.svg` | Icon + "Trove" wordmark, for light and dark backgrounds. |
+| `trove-icon.svg` | Master app icon (rounded violet tile). Also `frontend/public/favicon.svg`. |
+| `trove-icon-small.svg` | Small-size cut for 16 to 32 px: no sparkle, wider gaps. Used for `favicon.ico` and `favicon-32.png`. |
+| `trove-icon-square.svg` | Square tile, for places that round corners themselves (iOS). |
+| `trove-icon-maskable.svg` | Full-bleed tile, mark inside the 80% safe zone (PWA maskable). |
+| `trove-mark.svg` | Mark alone in brand colours (indigo T, violet sides) for light backgrounds. |
+| `trove-mark-black.svg` / `trove-mark-white.svg` | One-colour mark. |
+| `trove-lockup-light.svg` / `trove-lockup-dark.svg` | Tile + gradient wordmark, for light and dark backgrounds. |
+| `trove-lockup-black.svg` / `trove-lockup-white.svg` | One-colour lockups (print, embroidery, single-ink). |
+| `trove-wordmark.svg` | "Trove" in Inter ExtraBold, outlined to paths (SIL OFL, fine for logo use). |
 
 Web icons in `frontend/public/`: `favicon.ico` (16/32/48), `icons/favicon-32.png`,
 `apple-touch-icon.png` (180), `icons/icon-192.png`, `icons/icon-512.png`,
-`icons/icon-maskable-192.png`, `icons/icon-maskable-512.png`, `icons/logo-256.png`, and `site.webmanifest`.
+`icons/icon-maskable-192.png`, `icons/icon-maskable-512.png`, `icons/logo-256.png`, and
+`site.webmanifest`.
 
-All of them come from `build_assets.py`; edit the shapes or colours there and run
-`make brand` (needs `pip install cairosvg pillow`), then commit the output.
+All of them come from `build_assets.py`, which draws the mark with shapely; edit the
+geometry or colours there and run `make brand` (needs `pip install cairosvg pillow shapely`),
+then commit the output.
+
+## Usage
+
+- **Clear space:** the height of the lid (a quarter of the mark) on every side.
+- **Minimum size:** 16 px for the icon (use the small cut below 32 px), 96 px wide for the lockup.
+- **Lockup:** wordmark cap height is 45% of the tile, with a quarter-tile gap between them.
+- Don't recolour the T and sides into different hues, stretch the tile, add effects, or set
+  the wordmark in another font.
 
 ## Colour
 
@@ -47,4 +65,3 @@ the top of `frontend/src/index.css`.
   violet shadow) sits beside the gradient wordmark (`components/Brand.tsx`).
 - Primary buttons and active filter pills use the brand gradient and brighten on hover.
 - Sign-in screens sit on the soft violet glow (`.brand-backdrop`).
-- Don't recolour the gem, stretch the tile, or put the gradient tile on a busy photo.

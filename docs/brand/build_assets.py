@@ -1,145 +1,180 @@
 #!/usr/bin/env python3
-"""Build Trove's logo SVGs and app icons (`make brand`; needs cairosvg and pillow)."""
+"""Build Trove's logo SVGs and app icons (`make brand`; needs cairosvg, pillow and shapely)."""
 
 from __future__ import annotations
 
 import io
 import json
+import math
+import re
 from pathlib import Path
 
 import cairosvg
 from PIL import Image
+from shapely import affinity
+from shapely.geometry import Polygon, box
+from shapely.ops import unary_union
 
 ROOT = Path(__file__).resolve().parents[2]
 BRAND = ROOT / "docs" / "brand"
 PUBLIC = ROOT / "frontend" / "public"
 
 GRADIENT = [("0", "#2b1b80"), ("0.55", "#5b1fb0"), ("1", "#7c1fc8")]
-THEME_COLOR = "#2b1b80"
+WORD_DARK = [("0", "#a78bfa"), ("1", "#e9d5ff")]
+VIOLET = "#6d28d9"
+INDIGO = "#2b1b80"
+LAVENDER = "#ddd6fe"
 BG_DARK = "#0e0f14"
 
-FACETS = {
-    "table": "#ffffff",
-    "crown_l": "#f3ecff",
-    "crown_r": "#ddd6fe",
-    "pav_l": "#ede9fe",
-    "pav_m": "#ffffff",
-    "pav_r": "#c4b5fd",
-}
+
+def sparkle(cx: float, cy: float, r: float, k: float = 0.2989) -> Polygon:
+    pts = []
+    for i in range(4):
+        a = math.radians(90 * i - 90)
+        b = math.radians(90 * i - 45)
+        pts += [
+            (cx + r * math.cos(a), cy + r * math.sin(a)),
+            (cx + r * k * math.cos(b), cy + r * k * math.sin(b)),
+        ]
+    return Polygon(pts)
 
 
-def _gradient(gid: str) -> str:
-    stops = "".join(f'<stop offset="{o}" stop-color="{c}"/>' for o, c in GRADIENT)
-    return f'<linearGradient id="{gid}" x1="0" y1="1" x2="1" y2="0">{stops}</linearGradient>'
+def rrect(x0: float, y0: float, x1: float, y1: float, r: float) -> Polygon:
+    return box(x0 + r, y0 + r, x1 - r, y1 - r).buffer(r, quad_segs=16)
 
 
-SPARKLE_BIG = "M410 62 L420 90 L448 100 L420 110 L410 138 L400 110 L372 100 L400 90 Z"
-SPARKLE_SMALL = "M112 330 L118 346 L134 352 L118 358 L112 374 L106 358 L90 352 L106 346 Z"
-FONT_STACK = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
-
-
-def gem(mono: str | None = None) -> str:
-
-    def f(key: str) -> str:
-        return mono or FACETS[key]
-
-    lines = "#2b1b80" if mono is None else "none"
-    return f"""
-  <g stroke="{lines}" stroke-opacity=".18" stroke-width="3" stroke-linejoin="round">
-    <polygon points="186,128 326,128 288,200 224,200" fill="{f("table")}"/>
-    <polygon points="118,200 186,128 224,200" fill="{f("crown_l")}"/>
-    <polygon points="326,128 394,200 288,200" fill="{f("crown_r")}"/>
-    <polygon points="118,200 224,200 256,398" fill="{f("pav_l")}"/>
-    <polygon points="224,200 288,200 256,398" fill="{f("pav_m")}"/>
-    <polygon points="288,200 394,200 256,398" fill="{f("pav_r")}"/>
-  </g>
-  <path d="{SPARKLE_BIG}" fill="{mono or "#ffffff"}"/>
-  <path d="{SPARKLE_SMALL}" fill="{mono or "#ffffff"}" opacity=".7"/>"""
-
-
-def icon_svg(radius: int = 112, glow: bool = True) -> str:
-    shine = (
-        '<radialGradient id="shine" cx=".22" cy=".12" r=".9">'
-        '<stop offset="0" stop-color="#fff" stop-opacity=".22"/>'
-        '<stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient>'
+def chest_t(small: bool = False) -> tuple[Polygon, Polygon]:
+    # The T is the chest lid plus its latch; `small` drops the sparkle and opens the gaps.
+    gap = 16 if small else 12
+    lid = unary_union([rrect(40, 52, 216, 112, 30), box(40, 82, 216, 112)])
+    t = unary_union([lid, box(106, 100, 150, 212)])
+    if not small:
+        t = t.difference(sparkle(128, 76, 20))
+    top = 112 + gap
+    left = unary_union(
+        [
+            rrect(52, top, 106 - gap, 212, 14),
+            box(52, top, 106 - gap, top + 26),
+            box(92 - gap, top, 106 - gap, 212),
+        ]
     )
-    overlay = f'<rect width="512" height="512" rx="{radius}" fill="url(#shine)"/>' if glow else ""
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>{_gradient("tile")}{shine}</defs>
-  <rect width="512" height="512" rx="{radius}" fill="url(#tile)"/>{overlay}{gem()}
-</svg>
-"""
+    sides = unary_union([left, affinity.scale(left, -1, 1, origin=(128, 0))])
+    # Centre the footprint optically (2 units above the geometric centre).
+    dy = 126 - (t.bounds[1] + 212) / 2
+    return affinity.translate(t, 0, dy), affinity.translate(sides, 0, dy)
 
 
-def maskable_svg() -> str:
-    # Maskable icons get cropped to a circle: keep the gem in the 80% safe zone.
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>{_gradient("tile")}</defs>
-  <rect width="512" height="512" fill="url(#tile)"/>
-  <g transform="translate(256 256) scale(.74) translate(-256 -256)">{gem()}</g>
-</svg>
-"""
+def svg_path(geom) -> str:
+    out = []
+    for g in getattr(geom, "geoms", [geom]):
+        for ring in [g.exterior, *g.interiors]:
+            out.append("M" + " L".join(f"{x:.2f} {y:.2f}" for x, y in list(ring.coords)[:-1]) + "Z")
+    return "".join(out)
 
 
-def mono_svg(color: str) -> str:
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">{gem(color)}
-</svg>
-"""
+def grad(gid: str, stops=GRADIENT) -> str:
+    s = "".join(f'<stop offset="{o}" stop-color="{c}"/>' for o, c in stops)
+    return f'<linearGradient id="{gid}" x1="0" y1="1" x2="1" y2="0">{s}</linearGradient>'
 
 
-def lockup_svg(dark: bool) -> str:
-    word = (
-        '<linearGradient id="word" x1="0" y1="1" x2="1" y2="0">'
-        '<stop offset="0" stop-color="#a78bfa"/>'
-        '<stop offset="1" stop-color="#e9d5ff"/></linearGradient>'
-        if dark
-        else _gradient("word")
+def mark(t_fill: str, side_fill: str, small: bool = False) -> str:
+    t, sides = chest_t(small)
+    return (
+        f'<path fill="{t_fill}" d="{svg_path(t)}"/><path fill="{side_fill}" d="{svg_path(sides)}"/>'
     )
-    bg = f'<rect width="1200" height="400" fill="{BG_DARK}"/>' if dark else ""
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400">
-  <defs>{_gradient("tile")}{word}</defs>{bg}
-  <g transform="translate(80 72) scale(.5)">
-    <rect width="512" height="512" rx="112" fill="url(#tile)"/>{gem()}
-  </g>
-  <text x="380" y="262" fill="url(#word)" font-family="{FONT_STACK}"
-        font-size="190" font-weight="800" letter-spacing="-6">Trove</text>
-</svg>
-"""
 
 
-def png(svg: str, size: int) -> Image.Image:
-    data = cairosvg.svg2png(bytestring=svg.encode(), output_width=size, output_height=size)
+def tile(radius: int = 56, scale: float = 0.8, small: bool = False) -> str:
+    """App tile on a 256 grid with the mark scaled into it."""
+    rect = f'<rect width="256" height="256" rx="{radius}" fill="url(#tile)"/>'
+    inner = (
+        f'<g transform="translate(128 128) scale({scale}) translate(-128 -128)">'
+        f"{mark('#ffffff', LAVENDER, small)}</g>"
+    )
+    return rect + inner
+
+
+def svg(body: str, view: str = "0 0 256 256", defs: str = "", title: str = "Trove") -> str:
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{view}"><title>{title}</title>'
+        f"<defs>{defs}</defs>{body}</svg>\n"
+    )
+
+
+def wordmark_path() -> str:
+    return re.search(r' d="([^"]+)"', (BRAND / "trove-wordmark.svg").read_text()).group(1)
+
+
+def lockup(dark: bool, mono: str | None = None) -> str:
+    """Horizontal lockup: tile + Inter ExtraBold wordmark, cap height = 45% of the tile."""
+    s = 116 / 145.5
+    word_fill = mono or "url(#word)"
+    icon = (
+        f'<g transform="translate(128 128) scale(.8) translate(-128 -128)">{mark(mono, mono)}</g>'
+        if mono
+        else tile()
+    )
+    bg = f'<rect width="784" height="256" fill="{BG_DARK}"/>' if dark and not mono else ""
+    place = f"translate(320 186) scale({s:.4f})"
+    word = f'<path fill="{word_fill}" transform="{place}" d="{wordmark_path()}"/>'
+    defs = grad("tile") + ("" if mono else grad("word", WORD_DARK if dark else GRADIENT))
+    return svg(bg + icon + word, "0 0 784 256", defs, "Trove logo")
+
+
+def png(content: str, size: int) -> Image.Image:
+    data = cairosvg.svg2png(bytestring=content.encode(), output_width=size, output_height=size)
     return Image.open(io.BytesIO(data)).convert("RGBA")
 
 
 def main() -> None:
-    BRAND.mkdir(parents=True, exist_ok=True)
     (PUBLIC / "icons").mkdir(parents=True, exist_ok=True)
-
-    icon = icon_svg()
+    defs = grad("tile")
+    icon = svg(tile(), defs=defs)
+    small = svg(tile(scale=0.86, small=True), defs=defs)
+    square = svg(tile(radius=0), defs=defs)
+    maskable = svg(tile(radius=0, scale=0.62), defs=defs)
     masters = {
         "trove-icon.svg": icon,
-        "trove-icon-square.svg": icon_svg(radius=0, glow=False),
-        "trove-icon-maskable.svg": maskable_svg(),
-        "trove-mark-white.svg": mono_svg("#ffffff"),
-        "trove-mark-violet.svg": mono_svg("#6d28d9"),
-        "trove-lockup-light.svg": lockup_svg(dark=False),
-        "trove-lockup-dark.svg": lockup_svg(dark=True),
+        "trove-icon-small.svg": small,
+        "trove-icon-square.svg": square,
+        "trove-icon-maskable.svg": maskable,
+        "trove-mark.svg": svg(mark(INDIGO, VIOLET)),
+        "trove-mark-black.svg": svg(mark("#000000", "#000000")),
+        "trove-mark-white.svg": svg(mark("#ffffff", "#ffffff")),
+        "trove-lockup-light.svg": lockup(dark=False),
+        "trove-lockup-dark.svg": lockup(dark=True),
+        "trove-lockup-black.svg": lockup(dark=False, mono="#000000"),
+        "trove-lockup-white.svg": lockup(dark=True, mono="#ffffff"),
     }
-    for name, svg in masters.items():
-        (BRAND / name).write_text(svg)
+    for name, content in masters.items():
+        (BRAND / name).write_text(content)
+    for stale in ("trove-mark-violet.svg",):
+        (BRAND / stale).unlink(missing_ok=True)
 
     (PUBLIC / "favicon.svg").write_text(icon)
-    png(icon, 32).save(PUBLIC / "icons" / "favicon-32.png")
+    png(small, 32).save(PUBLIC / "icons" / "favicon-32.png")
     png(icon, 256).save(PUBLIC / "icons" / "logo-256.png")
     png(icon, 192).save(PUBLIC / "icons" / "icon-192.png")
     png(icon, 512).save(PUBLIC / "icons" / "icon-512.png")
-    png(maskable_svg(), 512).save(PUBLIC / "icons" / "icon-maskable-512.png")
-    png(maskable_svg(), 192).save(PUBLIC / "icons" / "icon-maskable-192.png")
+    png(maskable, 192).save(PUBLIC / "icons" / "icon-maskable-192.png")
+    png(maskable, 512).save(PUBLIC / "icons" / "icon-maskable-512.png")
     # iOS rounds the corners itself and shows transparency as black.
-    png(icon_svg(radius=0), 180).save(PUBLIC / "apple-touch-icon.png")
-    png(icon, 256).save(PUBLIC / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)])
+    png(square, 180).save(PUBLIC / "apple-touch-icon.png")
+    # Below 32px the sparkle closes up, so the .ico uses the small cut.
+    png(small, 256).save(PUBLIC / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)])
 
+    icons = [
+        {"src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+        {"src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    ] + [
+        {
+            "src": f"/icons/icon-maskable-{n}.png",
+            "sizes": f"{n}x{n}",
+            "type": "image/png",
+            "purpose": "maskable",
+        }
+        for n in (192, 512)
+    ]
     manifest = {
         "name": "Trove",
         "short_name": "Trove",
@@ -147,23 +182,8 @@ def main() -> None:
         "start_url": "/",
         "display": "standalone",
         "background_color": BG_DARK,
-        "theme_color": THEME_COLOR,
-        "icons": [
-            {"src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
-            {"src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
-            {
-                "src": "/icons/icon-maskable-192.png",
-                "sizes": "192x192",
-                "type": "image/png",
-                "purpose": "maskable",
-            },
-            {
-                "src": "/icons/icon-maskable-512.png",
-                "sizes": "512x512",
-                "type": "image/png",
-                "purpose": "maskable",
-            },
-        ],
+        "theme_color": INDIGO,
+        "icons": icons,
     }
     (PUBLIC / "site.webmanifest").write_text(json.dumps(manifest, indent=2) + "\n")
     print(f"wrote {len(masters)} masters to {BRAND} and icons to {PUBLIC}")

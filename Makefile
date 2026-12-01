@@ -59,5 +59,5 @@ shell: ## Open a shell in the backend container
 	$(COMPOSE) exec backend sh
 
 .PHONY: brand
-brand: ## Rebuild the logo files and app icons (needs: pip install cairosvg pillow)
+brand: ## Rebuild the logo files and app icons (needs: pip install cairosvg pillow shapely)
 	python3 docs/brand/build_assets.py

@@ -1,25 +1,27 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import Brand from "./Brand";
+import Icon, { type IconName } from "./Icon";
 import ThemeToggle from "./ThemeToggle";
 
 interface Tab {
   to: string;
   label: string;
-  icon: string;
+  icon: IconName;
   end?: boolean;
 }
 
 const CANDIDATE_TABS: Tab[] = [
-  { to: "/", label: "Jobs", icon: "💼", end: true },
-  { to: "/profile", label: "Profile", icon: "👤" },
-  { to: "/info", label: "About", icon: "ℹ️" },
+  { to: "/", label: "Jobs", icon: "briefcase", end: true },
+  { to: "/profile", label: "Profile", icon: "user" },
+  { to: "/info", label: "About", icon: "info" },
 ];
 
 const HEADHUNTER_TABS: Tab[] = [
-  { to: "/", label: "Candidates", icon: "👥", end: true },
-  { to: "/jobs", label: "Jobs", icon: "💼", end: true },
-  { to: "/jobs/new", label: "Add job", icon: "➕" },
-  { to: "/settings", label: "Settings", icon: "⚙️" },
+  { to: "/", label: "Candidates", icon: "users", end: true },
+  { to: "/jobs", label: "Jobs", icon: "briefcase", end: true },
+  { to: "/jobs/new", label: "Add job", icon: "plus" },
+  { to: "/settings", label: "Settings", icon: "settings" },
 ];
 
 export default function Layout() {
@@ -36,8 +38,7 @@ export default function Layout() {
     <>
       <nav className="app-nav">
         <NavLink to="/" className="brand">
-          <img src="/favicon.svg" alt="" />
-          Trove
+          <Brand />
         </NavLink>
         <div className="links">
           {tabs.map((t) => (
@@ -57,8 +58,8 @@ export default function Layout() {
       <nav className="tabbar" aria-label="Main">
         {tabs.map((t) => (
           <NavLink key={t.to} to={t.to} end={t.end}>
-            <span className="ico" aria-hidden>
-              {t.icon}
+            <span className="ico">
+              <Icon name={t.icon} />
             </span>
             {t.label}
           </NavLink>

@@ -4,6 +4,7 @@ import { api, ApiError } from "../api/client";
 import GoogleButton from "../components/GoogleButton";
 import { useAuth } from "../context/AuthContext";
 import type { AuthConfig } from "../types";
+import Brand from "../components/Brand";
 
 export default function Login() {
   const { login, user } = useAuth();
@@ -40,11 +41,10 @@ export default function Login() {
   };
 
   return (
-    <div className="center-screen">
-      <div className="card" style={{ width: "100%", maxWidth: 400 }}>
-        <div className="brand" style={{ marginBottom: 8 }}>
-          <img src="/favicon.svg" alt="" />
-          Trove
+    <div className="center-screen brand-backdrop">
+      <div className="card auth-card">
+        <div className="brand">
+          <Brand />
         </div>
         <p className="subtitle">Your job search, organised with your headhunter.</p>
 

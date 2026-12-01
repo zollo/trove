@@ -17,12 +17,10 @@ export default function Info() {
   return (
     <div className="page narrow">
       <div className="about-hero">
-        <img className="logo" src="/icons/logo-256.png" width={72} height={72} alt="" aria-hidden="true" />
-        <div>
-          <h1>
-            About <span className="wordmark">Trove</span>
-          </h1>
-        </div>
+        <img className="logo" src="/favicon.svg" width={72} height={72} alt="" aria-hidden="true" />
+        <h1>
+          About <span className="wordmark">Trove</span>
+        </h1>
       </div>
       <p className="subtitle">
         A shared space for you and your headhunter: they post openings that fit, you track

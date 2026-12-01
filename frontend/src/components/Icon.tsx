@@ -1,4 +1,3 @@
-// Small stroke icons for the navigation (24px grid, currentColor).
 const PATHS = {
   briefcase: (
     <>

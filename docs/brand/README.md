@@ -18,7 +18,7 @@ gem with a sparkle (a *trove* of good openings), drawn white on the tile.
 
 Web icons in `frontend/public/`: `favicon.ico` (16/32/48), `icons/favicon-32.png`,
 `apple-touch-icon.png` (180), `icons/icon-192.png`, `icons/icon-512.png`,
-`icons/icon-maskable-512.png`, `icons/logo-256.png`, and `site.webmanifest`.
+`icons/icon-maskable-192.png`, `icons/icon-maskable-512.png`, `icons/logo-256.png`, and `site.webmanifest`.
 
 All of them come from `build_assets.py`; edit the shapes or colours there and run
 `make brand` (needs `pip install cairosvg pillow`), then commit the output.

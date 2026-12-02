@@ -260,7 +260,7 @@ How accounts are matched:
 
 Google only accepts `https://` redirect URIs on a public domain, plus
 `http://localhost` for development. A LAN URL such as
-`http://truenas.local:30081` won't work; put Trove behind HTTPS on a real
+`http://nas.local:8080` won't work; put Trove behind HTTPS on a real
 domain (a reverse proxy or tunnel) to use Google sign-in there. For local
 development add `http://localhost:8080/auth/google/callback` (Docker) or
 `http://localhost:5173/auth/google/callback` (Vite, with
@@ -270,13 +270,6 @@ Under the hood this is the OpenID Connect authorization-code flow with PKCE,
 handled by the backend (`app/services/google_auth.py`) so the client secret
 never reaches the browser. The flow is stateless (a signed, 10-minute `state`),
 so it works with any number of backend replicas.
-
-## Deploying to TrueNAS SCALE
-
-[`deploy/truenas/`](deploy/truenas/) has a compose file that uses the published
-GHCR images, publishes a single port (30081) for the UI, API and MCP endpoint,
-and keeps Postgres on a host dataset for snapshots. See
-[deploy/truenas/README.md](deploy/truenas/README.md).
 
 ## Deploying to Kubernetes
 
@@ -367,7 +360,6 @@ frontend/           React + Vite SPA (mobile-first)
     components/      layout + tab bar, job list, file box, chip inputs
     pages/           candidate pages; headhunter/* pages
 charts/trove/       Helm chart (published to oci://ghcr.io/zollo/charts/trove)
-deploy/truenas/     TrueNAS SCALE compose
 docs/               Published API contract (OpenAPI spec, MCP tool definitions)
 ```
 

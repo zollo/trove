@@ -73,7 +73,6 @@ The repo is **squash-merge only**, with the squash commit title = PR title. The 
 ## Deployments
 
 - `docker-compose.yml` (+ dev override) — local/dev; builds images from source.
-- `deploy/truenas/` — TrueNAS SCALE compose using the published GHCR images; only the frontend port (default 30081) is published.
 - `charts/trove/` — Helm chart, published by CI to `oci://ghcr.io/zollo/charts/trove` (version = release). Names, labels, Services, PodDisruptionBudgets and the optional `metrics.serviceMonitor` come from the `zollo-app` library chart (zollo/platform `charts/zollo-app`); the Postgres pod uses `stablePodLabels`, so a release doesn't restart the database. Run `helm dependency build charts/trove` before `helm lint` or `helm template`. The backend runs `alembic upgrade head` in an init container and can scale horizontally.
 - Documentation lives in this repo (README, this file, `docs/`).
 

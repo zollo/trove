@@ -22,6 +22,7 @@ router = APIRouter(prefix="/users", tags=["users"])
 async def list_users(
     _: User = Depends(get_current_headhunter), db: AsyncSession = Depends(get_db)
 ) -> list[User]:
+    """Every account, candidates and headhunters (headhunters only)."""
     result = await db.execute(select(User).order_by(User.role, User.display_name))
     return list(result.scalars())
 
@@ -34,6 +35,7 @@ async def create_user(
     _: User = Depends(get_current_headhunter),
     db: AsyncSession = Depends(get_db),
 ) -> User:
+    """Create a candidate or headhunter account (headhunters only)."""
     return await user_service.create_user(
         db,
         email=payload.email,
@@ -50,6 +52,7 @@ async def update_user(
     actor: User = Depends(get_current_headhunter),
     db: AsyncSession = Depends(get_db),
 ) -> User:
+    """Rename, deactivate or reactivate an account, or set its password (headhunters only)."""
     user = await db.get(User, user_id)
     if user is None:
         raise HTTPException(status_code=404, detail="User not found")

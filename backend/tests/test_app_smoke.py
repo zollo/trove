@@ -1,11 +1,8 @@
 """Smoke test: the FastAPI app builds and its schema generates.
 
-Also guards the contract between the REST API and the MCP tools: every MCP
-tool must have a REST operation with the same operationId.
+(tests/test_mcp.py checks that every operation is an MCP tool or excluded.)
 """
 from __future__ import annotations
-
-import asyncio
 
 
 def test_app_and_openapi_build():
@@ -22,19 +19,6 @@ def test_app_and_openapi_build():
     assert {} in paths["/api/auth/google/authorize"]["post"]["security"]
 
 
-def test_every_mcp_tool_has_a_rest_operation():
-    from app.main import app
-    from app.mcp_server import mcp
-
-    operation_ids = {
-        op["operationId"] for path in app.openapi()["paths"].values() for op in path.values()
-    }
-    tools = asyncio.run(mcp.list_tools())
-    names = {t.name for t in tools}
-    assert names, "no MCP tools registered"
-    assert names <= operation_ids, f"MCP tools without a REST twin: {names - operation_ids}"
-
-
 def test_production_refuses_placeholder_secret():
     import pytest
     from pydantic import ValidationError
@@ -44,3 +28,28 @@ def test_production_refuses_placeholder_secret():
     with pytest.raises(ValidationError):
         Settings(TROVE_ENV="production", SECRET_KEY="change-me")
     assert Settings(TROVE_ENV="production", SECRET_KEY="x" * 64).env == "production"
+
+
+def test_metrics_label_full_route_templates(client):
+    """Prometheus /metrics labels requests by their full route template (with /api)."""
+    client.get("/api/jobs/00000000-0000-0000-0000-000000000000")
+    metrics = client.get("/metrics").text
+    assert 'route="/api/jobs/{job_id}"' in metrics
+
+
+def test_access_log_redacts_keys():
+    """Keys passed as ?key= (URL-only MCP clients) never reach the logs."""
+    import logging
+
+    import app.main  # noqa: F401  (configures logging)
+
+    record = logging.LogRecord(
+        "uvicorn.access", logging.INFO, "", 0, '%s - "%s %s HTTP/%s" %d',
+        ("1.2.3.4", "POST", "/mcp?key=trove_secret&x=1", "1.1", 200), None,
+    )
+    handlers = logging.getLogger().handlers
+    assert handlers
+    for handler in handlers:
+        assert handler.filter(record)
+    assert "trove_secret" not in record.getMessage()
+    assert "/mcp?key=[redacted]&x=1" in record.getMessage()

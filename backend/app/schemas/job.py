@@ -3,8 +3,10 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime
+from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic.json_schema import SkipJsonSchema
 
 from app.models.job import EmploymentType, JobStatus, WorkMode
 from app.schemas.document import DocumentRead
@@ -44,21 +46,23 @@ class JobUpdate(BaseModel):
     """Partial update: only the fields sent are changed.
 
     Candidates may change `status` and `notes`; headhunters may change everything.
+    Only employment_type, work_mode and fit_score can be cleared with null; the schema
+    hides null on the others (the service rejects it), so MCP tools treat it as unset.
     """
 
-    title: str | None = Field(default=None, min_length=1, max_length=255)
-    apply_url: str | None = Field(default=None, min_length=1, max_length=2048)
-    company: str | None = Field(default=None, max_length=255)
-    status: JobStatus | None = None
-    category: str | None = Field(default=None, max_length=120)
+    title: Annotated[str, Field(min_length=1, max_length=255)] | SkipJsonSchema[None] = None
+    apply_url: Annotated[str, Field(min_length=1, max_length=2048)] | SkipJsonSchema[None] = None
+    company: Annotated[str, Field(max_length=255)] | SkipJsonSchema[None] = None
+    status: JobStatus | SkipJsonSchema[None] = None
+    category: Annotated[str, Field(max_length=120)] | SkipJsonSchema[None] = None
     employment_type: EmploymentType | None = None
-    location: str | None = Field(default=None, max_length=255)
+    location: Annotated[str, Field(max_length=255)] | SkipJsonSchema[None] = None
     work_mode: WorkMode | None = None
-    compensation: str | None = Field(default=None, max_length=255)
-    date_found: date | None = None
-    schedule: str | None = Field(default=None, max_length=255)
+    compensation: Annotated[str, Field(max_length=255)] | SkipJsonSchema[None] = None
+    date_found: date | SkipJsonSchema[None] = None
+    schedule: Annotated[str, Field(max_length=255)] | SkipJsonSchema[None] = None
     fit_score: int | None = Field(default=None, ge=1, le=5)
-    notes: str | None = Field(default=None, max_length=20000)
+    notes: Annotated[str, Field(max_length=20000)] | SkipJsonSchema[None] = None
 
     _url = field_validator("apply_url")(_check_url)
 

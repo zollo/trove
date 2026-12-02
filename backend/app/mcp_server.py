@@ -1,41 +1,44 @@
 """MCP server for AI headhunters, served over streamable HTTP at /mcp.
 
-Each tool mirrors a REST operation of the same name (see the OpenAPI spec at
-/openapi.json and docs/openapi.json) and calls the same service layer, so the
-two interfaces cannot drift apart in behaviour or permissions.
+The tools are generated from the REST API's own OpenAPI schema when the app starts
+(zollo_platform.mcp): every operation becomes a tool named after its `operationId`,
+with an input schema built from its path/query parameters and request body, and a
+call to a tool runs the real REST route in-process (same validation, permissions and
+errors). Adding or changing a route changes the MCP server with no extra code.
+Operations that make no sense for an AI client are listed in `EXCLUDED` with the
+reason; `tests/test_mcp.py` fails if an entry there goes stale, and CI fails if
+`docs/mcp-tools.json` (the published tool list) differs from what the code serves.
 
-Auth: `Authorization: Bearer <API key or session token>` belonging to a
-headhunter. The transport is stateless (JSON responses, no session affinity), so
-any number of API replicas can serve it.
+Auth: `Authorization: Bearer <API key or session token>` belonging to a headhunter,
+or `?key=<API key>` on the URL for clients that only take a URL. Candidates get a
+401. The transport is stateless (JSON responses, no session affinity), so any number
+of backend replicas can serve it.
 """
 from __future__ import annotations
 
-import contextlib
-import inspect
-import uuid
-from collections.abc import AsyncIterator
-from datetime import date
 from typing import Any
 
-from mcp.server.mcpserver import Context, MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
-from mcp.server.transport_security import TransportSecuritySettings
-from mcp_types import ToolAnnotations
-from sqlalchemy.ext.asyncio import AsyncSession
-from starlette.responses import JSONResponse
-from starlette.types import Receive, Scope, Send
+from fastapi import FastAPI
+from zollo_platform import mcp as platform_mcp
+from zollo_platform.mcp import MCP_PATH, OpenAPIMCP, Operation, ToolOptions, tools_document
 
 from app.config import settings
-from app.core.errors import TroveError
 from app.db import AsyncSessionLocal
-from app.models.job import EmploymentType, JobStatus, WorkMode
 from app.models.user import User
-from app.schemas.document import DocumentContent, DocumentRead
-from app.schemas.job import JobCreate, JobRead, JobUpdate
-from app.schemas.meta import JobOptions
-from app.schemas.profile import CandidateDetail, CandidateSummary
-from app.schemas.user import UserRead
-from app.services import candidate_service, document_service, job_service, user_service
+from app.services import user_service
+
+__all__ = [
+    "EXCLUDED",
+    "INSTRUCTIONS",
+    "MCP_PATH",
+    "SERVER_NAME",
+    "Operation",
+    "build_operations",
+    "create_mcp",
+    "tools_document",
+]
+
+SERVER_NAME = "trove"
 
 INSTRUCTIONS = """\
 Trove is a job-search portal. You act as a headhunter for one or more candidates.
@@ -51,286 +54,72 @@ Typical workflow:
 5. Use update_job to mark postings expired/unavailable when they close.
 """
 
-mcp = MCPServer(
-    name="trove",
-    title="Trove",
-    instructions=INSTRUCTIONS,
-    version=settings.app_version,
-)
+# Operations that are not exposed as tools, and why. Everything else is.
+EXCLUDED: dict[str, str] = {
+    "health": "Infrastructure probe.",
+    "readiness": "Infrastructure probe.",
+    "login": "MCP clients authenticate with an API key.",
+    "register_candidate": "MCP clients authenticate with an API key.",
+    "redeem_login_link": "MCP clients authenticate with an API key.",
+    "auth_config": "Only tells the sign-in page what to render.",
+    "google_authorize": "Browser sign-in flow.",
+    "google_login": "Browser sign-in flow.",
+    "google_link": "Browser sign-in flow.",
+    "google_unlink": "Account settings for people, not AI clients.",
+    "list_users": "Account management stays with people; list_candidates covers candidates.",
+    "create_user": "Account management stays with people.",
+    "update_user": "Account management stays with people (it can set passwords).",
+    "list_api_keys": "API keys can't manage API keys.",
+    "create_api_key": "API keys can't manage API keys.",
+    "delete_api_key": "API keys can't manage API keys.",
+    "create_login_link": "Sign-in links are handed to candidates by people, never by AI tools.",
+    "list_login_links": "Sign-in links are handed to candidates by people, never by AI tools.",
+    "revoke_login_links": "Sign-in links are handed to candidates by people, never by AI tools.",
+    "download_base_resume": "Returns file bytes; get_base_resume gives the text (and base64).",
+    "download_optimized_resume": (
+        "Returns file bytes; get_optimized_resume gives the text (and base64)."
+    ),
+    "upload_optimized_resume_file": "Multipart twin of upload_optimized_resume (JSON).",
+    "update_candidate_profile": (
+        "Replaces the whole profile; preferences are the candidate's to set, not an AI's."
+    ),
+    "delete_job": "Deleting is left to people; update_job marks a closed posting.",
+    "delete_base_resume": "Deleting is left to people; no tool could put it back.",
+    "delete_optimized_resume": "Deleting is left to people; upload_optimized_resume replaces it.",
+    "upload_base_resume": (
+        "Multipart upload typed by the file name's extension, which a generated tool can't "
+        "send; candidates upload their own base resume."
+    ),
+}
 
-_READ_ONLY = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
-_WRITE = ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False)
+UNAUTHORIZED = "A headhunter API key is required (Authorization: Bearer trove_…)."
+_OPTIONS = ToolOptions(excluded=EXCLUDED)
 
 
-def _tool(annotations: ToolAnnotations):
-    """Register a tool, describing it with its docstring dedented the same way on every Python
-    (3.13+ dedents docstrings at compile time; 3.12 doesn't)."""
-
-    def decorator(fn):
-        description = inspect.cleandoc(fn.__doc__ or "")
-        return mcp.tool(annotations=annotations, description=description)(fn)
-
-    return decorator
+def build_operations(spec: dict[str, Any]) -> dict[str, Operation]:
+    """The tools generated from an OpenAPI spec, keyed by operationId."""
+    return platform_mcp.build_operations(spec, _OPTIONS)
 
 
-@contextlib.asynccontextmanager
-async def _session(ctx: Context) -> AsyncIterator[tuple[AsyncSession, User]]:
-    """Open a DB session and resolve the calling headhunter from the HTTP headers."""
-    headers = ctx.headers or {}
-    scheme, _, token = (headers.get("authorization") or "").partition(" ")
+async def _resolve_headhunter(token: str) -> User | None:
+    """The active headhunter behind a bearer token; candidates can't use MCP."""
     async with AsyncSessionLocal() as db:
-        user = None
-        if scheme.lower() == "bearer" and token:
-            user = await user_service.resolve_token(db, token.strip())
-        if user is None or not user.is_headhunter:
-            raise ToolError("Unauthorized: a headhunter API key is required")
-        try:
-            yield db, user
-        except TroveError as exc:
-            raise ToolError(exc.detail) from exc
+        user = await user_service.resolve_token(db, token)
+    return user if user is not None and user.is_headhunter else None
 
 
-@_tool(_READ_ONLY)
-async def whoami(ctx: Context) -> UserRead:
-    """The headhunter account this connection is authenticated as."""
-    async with _session(ctx) as (_, user):
-        return UserRead.model_validate(user)
-
-
-@_tool(_READ_ONLY)
-async def list_candidates(ctx: Context) -> list[CandidateSummary]:
-    """List active candidates with resume status and job counts."""
-    async with _session(ctx) as (db, _):
-        return await candidate_service.list_candidates(db)
-
-
-@_tool(_READ_ONLY)
-async def get_candidate(candidate_id: str, ctx: Context) -> CandidateDetail:
-    """A candidate's job-search preferences (titles, categories, employment types,
-    locations, work modes, salary range, notes) and base-resume metadata."""
-    async with _session(ctx) as (db, user):
-        candidate = await candidate_service.resolve_candidate(db, user, candidate_id)
-        return await candidate_service.get_detail(db, candidate)
-
-
-@_tool(_READ_ONLY)
-async def get_base_resume(
-    candidate_id: str, ctx: Context, include_file: bool = False
-) -> DocumentContent:
-    """Download a candidate's base resume. Returns extracted plain text in
-    text_content; set include_file=true to also get the original file as base64."""
-    async with _session(ctx) as (db, user):
-        candidate = await candidate_service.resolve_candidate(db, user, candidate_id)
-        doc = await document_service.get_base_resume(db, candidate)
-        return document_service.to_content(doc, include_file)
-
-
-@_tool(_READ_ONLY)
-async def get_job_options(ctx: Context) -> JobOptions:
-    """Allowed values for job status, employment type and work mode, and the job
-    categories already in use (reuse them for consistency)."""
-    async with _session(ctx) as (db, _):
-        return await job_service.job_options(db)
-
-
-@_tool(_READ_ONLY)
-async def list_jobs(
-    ctx: Context,
-    candidate_id: str | None = None,
-    status: list[JobStatus] | None = None,
-    q: str | None = None,
-) -> list[JobRead]:
-    """List job postings, optionally for one candidate, filtered by status or a
-    search string matched against title, company, location and category."""
-    async with _session(ctx) as (db, user):
-        jobs = await job_service.list_jobs(db, user, candidate_id=candidate_id, status=status, q=q)
-        return [JobRead.model_validate(j) for j in jobs]
-
-
-@_tool(_READ_ONLY)
-async def get_job(job_id: uuid.UUID, ctx: Context) -> JobRead:
-    """One job posting, including optimized-resume metadata."""
-    async with _session(ctx) as (db, user):
-        return JobRead.model_validate(await job_service.get_job(db, user, job_id))
-
-
-@_tool(_WRITE)
-async def create_job(
-    candidate_id: uuid.UUID,
-    title: str,
-    apply_url: str,
-    ctx: Context,
-    company: str = "",
-    status: JobStatus = JobStatus.new,
-    category: str = "",
-    employment_type: EmploymentType | None = None,
-    location: str = "",
-    work_mode: WorkMode | None = None,
-    compensation: str = "",
-    date_found: date | None = None,
-    schedule: str = "",
-    fit_score: int | None = None,
-    notes: str = "",
-) -> JobRead:
-    """Post a job opening for a candidate. fit_score is 1 (poor) to 5 (excellent);
-    explain the score in notes. date_found defaults to today. Fails if the
-    candidate already has a job with the same apply_url."""
-    payload = _validate(
-        JobCreate,
-        candidate_id=candidate_id,
-        title=title,
-        apply_url=apply_url,
-        company=company,
-        status=status,
-        category=category,
-        employment_type=employment_type,
-        location=location,
-        work_mode=work_mode,
-        compensation=compensation,
-        date_found=date_found,
-        schedule=schedule,
-        fit_score=fit_score,
-        notes=notes,
+def create_mcp(app: FastAPI) -> OpenAPIMCP:
+    """Trove's MCP server for `app` (call `.mount()` once the API routes are added)."""
+    return OpenAPIMCP(
+        app,
+        name=SERVER_NAME,
+        title="Trove",
+        version=settings.app_version,
+        instructions=INSTRUCTIONS,
+        website_url=settings.public_url,
+        excluded=EXCLUDED,
+        resolve_user=_resolve_headhunter,
+        unauthorized_detail=UNAUTHORIZED,
+        # Resumes may arrive base64-encoded inside JSON.
+        max_request_body_size=settings.max_upload_bytes * 2 + 64 * 1024,
     )
-    async with _session(ctx) as (db, user):
-        return JobRead.model_validate(await job_service.create_job(db, user, payload))
-
-
-@_tool(_WRITE)
-async def update_job(
-    job_id: uuid.UUID,
-    ctx: Context,
-    title: str | None = None,
-    apply_url: str | None = None,
-    company: str | None = None,
-    status: JobStatus | None = None,
-    category: str | None = None,
-    employment_type: EmploymentType | None = None,
-    location: str | None = None,
-    work_mode: WorkMode | None = None,
-    compensation: str | None = None,
-    date_found: date | None = None,
-    schedule: str | None = None,
-    fit_score: int | None = None,
-    notes: str | None = None,
-) -> JobRead:
-    """Change a job posting. Only the fields you pass are updated; e.g. set
-    status to "expired" or "unavailable" when the posting closes."""
-    fields: dict[str, Any] = {
-        k: v
-        for k, v in {
-            "title": title,
-            "apply_url": apply_url,
-            "company": company,
-            "status": status,
-            "category": category,
-            "employment_type": employment_type,
-            "location": location,
-            "work_mode": work_mode,
-            "compensation": compensation,
-            "date_found": date_found,
-            "schedule": schedule,
-            "fit_score": fit_score,
-            "notes": notes,
-        }.items()
-        if v is not None
-    }
-    payload = _validate(JobUpdate, **fields)
-    async with _session(ctx) as (db, user):
-        return JobRead.model_validate(await job_service.update_job(db, user, job_id, payload))
-
-
-@_tool(_WRITE)
-async def upload_optimized_resume(
-    job_id: uuid.UUID,
-    ctx: Context,
-    filename: str = "optimized-resume.md",
-    content_text: str | None = None,
-    content_base64: str | None = None,
-) -> DocumentRead:
-    """Attach a resume rewritten for this specific job, replacing any earlier one.
-    Pass Markdown/plain text in content_text, or a PDF/DOCX file in content_base64
-    (with a matching filename extension)."""
-    async with _session(ctx) as (db, user):
-        job = await job_service.get_job(db, user, job_id)
-        name, data = document_service.decode_payload(filename, content_text, content_base64)
-        doc = await document_service.save_optimized_resume(db, job, user, name, data)
-        return DocumentRead.model_validate(doc)
-
-
-@_tool(_READ_ONLY)
-async def get_optimized_resume(
-    job_id: uuid.UUID, ctx: Context, include_file: bool = False
-) -> DocumentContent:
-    """The optimized resume attached to a job, as extracted text (and base64 file
-    if include_file=true)."""
-    async with _session(ctx) as (db, user):
-        job = await job_service.get_job(db, user, job_id)
-        doc = await document_service.get_optimized_resume(db, job)
-        return document_service.to_content(doc, include_file)
-
-
-def _validate(model, **fields):
-    from pydantic import ValidationError
-
-    try:
-        return model(**fields)
-    except ValidationError as exc:
-        problems = "; ".join(
-            f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}" for err in exc.errors()
-        )
-        raise ToolError(f"Invalid arguments: {problems}") from exc
-
-
-class MCPEndpoint:
-    """ASGI app for /mcp: rejects unauthenticated requests up front, then hands
-    off to the SDK's streamable-HTTP handler.
-
-    The SDK's session manager can only run once, so a fresh one is created for
-    every application lifespan (see `lifespan()`).
-    """
-
-    def __init__(self) -> None:
-        self._app = None
-
-    @contextlib.asynccontextmanager
-    async def lifespan(self) -> AsyncIterator[None]:
-        starlette_app = mcp.streamable_http_app(
-            streamable_http_path="/mcp",
-            stateless_http=True,
-            json_response=True,
-            max_request_body_size=settings.max_upload_bytes * 2,
-            # Bearer auth (below) is required, so Host-header pinning adds nothing
-            # and would break deployments behind arbitrary hostnames.
-            transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
-        )
-        self._app = starlette_app
-        async with mcp.session_manager.run():
-            yield
-        self._app = None
-
-    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] != "http" or self._app is None:
-            await JSONResponse({"detail": "MCP server not running"}, 503)(scope, receive, send)
-            return
-        headers = {k.decode().lower(): v.decode() for k, v in scope.get("headers", [])}
-        scheme, _, token = headers.get("authorization", "").partition(" ")
-        user = None
-        if scheme.lower() == "bearer" and token:
-            async with AsyncSessionLocal() as db:
-                user = await user_service.resolve_token(db, token.strip())
-        if user is None or not user.is_headhunter:
-            response = JSONResponse(
-                {"detail": "A headhunter API key is required (Authorization: Bearer trove_…)"},
-                status_code=401,
-                headers={"WWW-Authenticate": "Bearer"},
-            )
-            await response(scope, receive, send)
-            return
-        # The SDK app routes on the full path; normalise a trailing slash.
-        if scope["path"] == "/mcp/":
-            scope = {**scope, "path": "/mcp"}
-        await self._app(scope, receive, send)
-
-
-mcp_endpoint = MCPEndpoint()

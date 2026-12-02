@@ -34,7 +34,8 @@ class ResumeTextUpload(BaseModel):
 async def job_options(
     _: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ) -> JobOptions:
-    """Allowed values for status, employment type and work mode, plus categories in use."""
+    """Allowed values for status, employment type and work mode, plus the job categories
+    already in use (reuse them for consistency)."""
     return await job_service.job_options(db)
 
 
@@ -46,7 +47,9 @@ async def list_jobs(
     actor: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Jobs visible to the caller: a candidate's own, or all for headhunters."""
+    """Jobs visible to the caller: a candidate's own, or all for headhunters. Filter by
+    candidate, by status, or by a search string matched against title, company, location
+    and category."""
     return await job_service.list_jobs(db, actor, candidate_id=candidate_id, status=status_, q=q)
 
 
@@ -58,7 +61,9 @@ async def create_job(
     actor: User = Depends(get_current_headhunter),
     db: AsyncSession = Depends(get_db),
 ):
-    """Post a job for a candidate. 409 if that candidate already has the same apply_url."""
+    """Post a job opening for a candidate. fit_score is 1 (poor) to 5 (excellent); explain
+    the score in notes. date_found defaults to today. 409 if that candidate already has a
+    job with the same apply_url."""
     return await job_service.create_job(db, actor, payload)
 
 
@@ -68,6 +73,7 @@ async def get_job(
     actor: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
+    """One job posting, including optimized-resume metadata."""
     return await job_service.get_job(db, actor, job_id)
 
 
@@ -78,7 +84,8 @@ async def update_job(
     actor: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Partial update. Candidates may change only `status` and `notes`."""
+    """Change a job posting; only the fields sent are updated, e.g. status "expired" or
+    "unavailable" when the posting closes. Candidates may change only `status` and `notes`."""
     return await job_service.update_job(db, actor, job_id, payload)
 
 
@@ -88,6 +95,7 @@ async def delete_job(
     actor: User = Depends(get_current_headhunter),
     db: AsyncSession = Depends(get_db),
 ):
+    """Delete a job posting and its optimized resume (headhunters only)."""
     await job_service.delete_job(db, actor, job_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -118,7 +126,9 @@ async def upload_optimized_resume_content(
     actor: User = Depends(get_current_headhunter),
     db: AsyncSession = Depends(get_db),
 ):
-    """Same as the multipart upload, but takes JSON text or base64 content."""
+    """Attach a resume rewritten for this specific job, replacing any earlier one. Send
+    Markdown/plain text in content_text, or a PDF/DOCX file in content_base64 (with a
+    matching filename extension). Same as the multipart upload."""
     job = await job_service.get_job(db, actor, job_id)
     name, data = document_service.decode_payload(
         payload.filename, payload.content_text, payload.content_base64
@@ -160,6 +170,8 @@ async def get_optimized_resume_content(
     actor: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> DocumentContent:
+    """The optimized resume attached to a job, as extracted plain text (and the file as
+    base64 with include_file=true)."""
     job = await job_service.get_job(db, actor, job_id)
     doc = await document_service.get_optimized_resume(db, job)
     return document_service.to_content(doc, include_file)
@@ -175,6 +187,7 @@ async def delete_optimized_resume(
     actor: User = Depends(get_current_headhunter),
     db: AsyncSession = Depends(get_db),
 ):
+    """Remove the optimized resume attached to a job (headhunters only)."""
     job = await job_service.get_job(db, actor, job_id)
     await document_service.delete_optimized_resume(db, job)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

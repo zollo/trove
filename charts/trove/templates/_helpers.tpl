@@ -1,53 +1,13 @@
-{{- define "trove.name" -}}
-{{- default .Chart.Name .Values.nameOverride | trunc 63 | trimSuffix "-" }}
-{{- end }}
-
-{{- define "trove.fullname" -}}
-{{- if .Values.fullnameOverride }}
-{{- .Values.fullnameOverride | trunc 63 | trimSuffix "-" }}
-{{- else }}
-{{- $name := default .Chart.Name .Values.nameOverride }}
-{{- if contains $name .Release.Name }}
-{{- .Release.Name | trunc 63 | trimSuffix "-" }}
-{{- else }}
-{{- printf "%s-%s" .Release.Name $name | trunc 63 | trimSuffix "-" }}
-{{- end }}
-{{- end }}
-{{- end }}
-
-{{- define "trove.chart" -}}
-{{- printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" | trunc 63 | trimSuffix "-" }}
-{{- end }}
-
-{{- define "trove.labels" -}}
-helm.sh/chart: {{ include "trove.chart" . }}
-app.kubernetes.io/name: {{ include "trove.name" . }}
-app.kubernetes.io/instance: {{ .Release.Name }}
-{{- if .Chart.AppVersion }}
-app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
-{{- end }}
-app.kubernetes.io/managed-by: {{ .Release.Service }}
-{{- end }}
-
+{{/* Names, labels and images come from the zollo-app library chart (zollo/platform). */}}
+{{- define "trove.name" -}}{{ include "zollo-app.name" . }}{{- end }}
+{{- define "trove.fullname" -}}{{ include "zollo-app.fullname" . }}{{- end }}
+{{- define "trove.chart" -}}{{ include "zollo-app.chart" . }}{{- end }}
+{{- define "trove.labels" -}}{{ include "zollo-app.labels" . }}{{- end }}
 {{/* Selector labels for one component: include "trove.selectorLabels" (list . "backend") */}}
-{{- define "trove.selectorLabels" -}}
-{{- $root := index . 0 -}}
-app.kubernetes.io/name: {{ include "trove.name" $root }}
-app.kubernetes.io/instance: {{ $root.Release.Name }}
-app.kubernetes.io/component: {{ index . 1 }}
-{{- end }}
-
-{{- define "trove.tag" -}}
-{{- .Values.image.tag | default .Chart.AppVersion | default "latest" }}
-{{- end }}
-
-{{- define "trove.backendImage" -}}
-{{- printf "%s:%s" .Values.image.backend (include "trove.tag" .) }}
-{{- end }}
-
-{{- define "trove.frontendImage" -}}
-{{- printf "%s:%s" .Values.image.frontend (include "trove.tag" .) }}
-{{- end }}
+{{- define "trove.selectorLabels" -}}{{ include "zollo-app.selectorLabels" . }}{{- end }}
+{{- define "trove.tag" -}}{{ include "zollo-app.tag" . }}{{- end }}
+{{- define "trove.backendImage" -}}{{ include "zollo-app.image" (list . .Values.image.backend) }}{{- end }}
+{{- define "trove.frontendImage" -}}{{ include "zollo-app.image" (list . .Values.image.frontend) }}{{- end }}
 
 {{- define "trove.secretName" -}}
 {{- .Values.existingSecret | default (printf "%s-secrets" (include "trove.fullname" .)) }}

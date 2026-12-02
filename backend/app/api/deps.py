@@ -16,8 +16,6 @@ auth = BearerAuth(
     is_api_key=is_api_key,
     description="A session token from POST /api/auth/login, or a headhunter API key (trove_…).",
 )
-bearer_scheme = auth.scheme
-
 # The caller; 401 without a valid session token or API key.
 get_current_user = auth.get_current_user
 # The caller if a valid bearer token was sent, else None.

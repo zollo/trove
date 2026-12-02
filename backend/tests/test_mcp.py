@@ -69,6 +69,7 @@ def test_tools_keep_the_hand_written_servers_names_and_arguments():
     """AI clients set up against the old hand-written server keep working."""
     tools = {t.name: t for t in mcp.tools()}
     assert {
+        "build_info",
         "whoami",
         "list_candidates",
         "get_candidate",
@@ -92,6 +93,8 @@ def test_tools_keep_the_hand_written_servers_names_and_arguments():
     assert tools["update_job"].annotations.destructive_hint is False
     # Descriptions come from the route docstrings.
     assert "fit_score is 1 (poor) to 5 (excellent)" in tools["create_job"].description
+    assert "text_content" in tools["get_base_resume"].description
+    assert "only the fields sent are updated" in tools["update_job"].description
 
 
 def test_published_tool_list_is_current():

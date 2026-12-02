@@ -10,6 +10,9 @@
     "create_login_link": "Sign-in links are handed to candidates by people, never by AI tools.",
     "create_user": "Account management stays with people.",
     "delete_api_key": "API keys can't manage API keys.",
+    "delete_base_resume": "Deleting is left to people; no tool could put it back.",
+    "delete_job": "Deleting is left to people; update_job marks a closed posting.",
+    "delete_optimized_resume": "Deleting is left to people; upload_optimized_resume replaces it.",
     "download_base_resume": "Returns file bytes; get_base_resume gives the text (and base64).",
     "download_optimized_resume": "Returns file bytes; get_optimized_resume gives the text (and base64).",
     "google_authorize": "Browser sign-in flow.",
@@ -19,11 +22,13 @@
     "health": "Infrastructure probe.",
     "list_api_keys": "API keys can't manage API keys.",
     "list_login_links": "Sign-in links are handed to candidates by people, never by AI tools.",
+    "list_users": "Account management stays with people; list_candidates covers candidates.",
     "login": "MCP clients authenticate with an API key.",
     "readiness": "Infrastructure probe.",
     "redeem_login_link": "MCP clients authenticate with an API key.",
     "register_candidate": "MCP clients authenticate with an API key.",
     "revoke_login_links": "Sign-in links are handed to candidates by people, never by AI tools.",
+    "update_candidate_profile": "Replaces the whole profile; preferences are the candidate's to set, not an AI's.",
     "update_user": "Account management stays with people (it can set passwords).",
     "upload_base_resume": "Multipart upload typed by the file name's extension, which a generated tool can't send; candidates upload their own base resume.",
     "upload_optimized_resume_file": "Multipart twin of upload_optimized_resume (JSON)."
@@ -500,77 +505,6 @@
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
-        "openWorldHint": false
-      }
-    },
-    {
-      "name": "delete_base_resume",
-      "title": "Delete Base Resume",
-      "description": "Delete the candidate's base resume.",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "candidate_id": {
-            "type": "string",
-            "title": "Candidate Id"
-          }
-        },
-        "required": [
-          "candidate_id"
-        ]
-      },
-      "annotations": {
-        "readOnlyHint": false,
-        "destructiveHint": true,
-        "idempotentHint": true,
-        "openWorldHint": false
-      }
-    },
-    {
-      "name": "delete_job",
-      "title": "Delete Job",
-      "description": "Delete a job posting and its optimized resume (headhunters only).",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "job_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Job Id"
-          }
-        },
-        "required": [
-          "job_id"
-        ]
-      },
-      "annotations": {
-        "readOnlyHint": false,
-        "destructiveHint": true,
-        "idempotentHint": true,
-        "openWorldHint": false
-      }
-    },
-    {
-      "name": "delete_optimized_resume",
-      "title": "Delete Optimized Resume",
-      "description": "Remove the optimized resume attached to a job (headhunters only).",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "job_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Job Id"
-          }
-        },
-        "required": [
-          "job_id"
-        ]
-      },
-      "annotations": {
-        "readOnlyHint": false,
-        "destructiveHint": true,
-        "idempotentHint": true,
         "openWorldHint": false
       }
     },
@@ -1857,391 +1791,6 @@
       }
     },
     {
-      "name": "list_users",
-      "title": "List Users",
-      "description": "Every account, candidates and headhunters (headhunters only).",
-      "inputSchema": {
-        "type": "object",
-        "properties": {}
-      },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {
-            "items": {
-              "$ref": "#/$defs/UserRead"
-            },
-            "type": "array",
-            "title": "Response List Users"
-          }
-        },
-        "required": [
-          "result"
-        ],
-        "$defs": {
-          "UserRead": {
-            "properties": {
-              "id": {
-                "type": "string",
-                "format": "uuid",
-                "title": "Id"
-              },
-              "email": {
-                "type": "string",
-                "format": "email",
-                "title": "Email"
-              },
-              "display_name": {
-                "type": "string",
-                "title": "Display Name"
-              },
-              "role": {
-                "$ref": "#/$defs/UserRole"
-              },
-              "is_active": {
-                "type": "boolean",
-                "title": "Is Active"
-              },
-              "has_password": {
-                "type": "boolean",
-                "title": "Has Password"
-              },
-              "google_email": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "title": "Google Email"
-              },
-              "created_at": {
-                "type": "string",
-                "format": "date-time",
-                "title": "Created At"
-              }
-            },
-            "type": "object",
-            "required": [
-              "id",
-              "email",
-              "display_name",
-              "role",
-              "is_active",
-              "has_password",
-              "created_at"
-            ],
-            "title": "UserRead"
-          },
-          "UserRole": {
-            "type": "string",
-            "enum": [
-              "candidate",
-              "headhunter"
-            ],
-            "title": "UserRole"
-          }
-        }
-      },
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false
-      }
-    },
-    {
-      "name": "update_candidate_profile",
-      "title": "Update Profile",
-      "description": "Replace the candidate's search preferences (titles, salary, locations\u2026).",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "candidate_id": {
-            "type": "string",
-            "title": "Candidate Id"
-          },
-          "headline": {
-            "type": "string",
-            "maxLength": 255,
-            "title": "Headline",
-            "description": "One-line summary.",
-            "default": ""
-          },
-          "desired_titles": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Desired Titles",
-            "description": "Job titles sought."
-          },
-          "job_categories": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Job Categories",
-            "description": "e.g. Engineering."
-          },
-          "employment_types": {
-            "items": {
-              "$ref": "#/$defs/EmploymentType"
-            },
-            "type": "array",
-            "title": "Employment Types"
-          },
-          "locations": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Locations",
-            "description": "Preferred locations."
-          },
-          "work_modes": {
-            "items": {
-              "$ref": "#/$defs/WorkMode"
-            },
-            "type": "array",
-            "title": "Work Modes"
-          },
-          "willing_to_relocate": {
-            "type": "boolean",
-            "title": "Willing To Relocate",
-            "default": false
-          },
-          "salary_min": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Salary Min"
-          },
-          "salary_max": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Salary Max"
-          },
-          "salary_currency": {
-            "type": "string",
-            "pattern": "^[A-Za-z]{3}$",
-            "title": "Salary Currency",
-            "description": "ISO 4217 code, e.g. USD.",
-            "default": "USD"
-          },
-          "salary_period": {
-            "$ref": "#/$defs/SalaryPeriod",
-            "default": "year"
-          },
-          "notes": {
-            "type": "string",
-            "maxLength": 10000,
-            "title": "Notes",
-            "description": "Must-haves, deal-breakers\u2026",
-            "default": ""
-          }
-        },
-        "required": [
-          "candidate_id"
-        ],
-        "$defs": {
-          "EmploymentType": {
-            "type": "string",
-            "enum": [
-              "permanent",
-              "contract",
-              "contract_to_hire",
-              "part_time",
-              "temporary",
-              "internship",
-              "freelance",
-              "other"
-            ],
-            "title": "EmploymentType"
-          },
-          "SalaryPeriod": {
-            "type": "string",
-            "enum": [
-              "year",
-              "hour"
-            ],
-            "title": "SalaryPeriod"
-          },
-          "WorkMode": {
-            "type": "string",
-            "enum": [
-              "onsite",
-              "hybrid",
-              "remote"
-            ],
-            "title": "WorkMode"
-          }
-        }
-      },
-      "outputSchema": {
-        "properties": {
-          "headline": {
-            "type": "string",
-            "maxLength": 255,
-            "title": "Headline",
-            "description": "One-line summary.",
-            "default": ""
-          },
-          "desired_titles": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Desired Titles",
-            "description": "Job titles sought."
-          },
-          "job_categories": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Job Categories",
-            "description": "e.g. Engineering."
-          },
-          "employment_types": {
-            "items": {
-              "$ref": "#/$defs/EmploymentType"
-            },
-            "type": "array",
-            "title": "Employment Types"
-          },
-          "locations": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Locations",
-            "description": "Preferred locations."
-          },
-          "work_modes": {
-            "items": {
-              "$ref": "#/$defs/WorkMode"
-            },
-            "type": "array",
-            "title": "Work Modes"
-          },
-          "willing_to_relocate": {
-            "type": "boolean",
-            "title": "Willing To Relocate",
-            "default": false
-          },
-          "salary_min": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Salary Min"
-          },
-          "salary_max": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Salary Max"
-          },
-          "salary_currency": {
-            "type": "string",
-            "pattern": "^[A-Za-z]{3}$",
-            "title": "Salary Currency",
-            "description": "ISO 4217 code, e.g. USD.",
-            "default": "USD"
-          },
-          "salary_period": {
-            "$ref": "#/$defs/SalaryPeriod",
-            "default": "year"
-          },
-          "notes": {
-            "type": "string",
-            "maxLength": 10000,
-            "title": "Notes",
-            "description": "Must-haves, deal-breakers\u2026",
-            "default": ""
-          },
-          "updated_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Updated At"
-          }
-        },
-        "type": "object",
-        "title": "ProfileRead",
-        "$defs": {
-          "EmploymentType": {
-            "type": "string",
-            "enum": [
-              "permanent",
-              "contract",
-              "contract_to_hire",
-              "part_time",
-              "temporary",
-              "internship",
-              "freelance",
-              "other"
-            ],
-            "title": "EmploymentType"
-          },
-          "SalaryPeriod": {
-            "type": "string",
-            "enum": [
-              "year",
-              "hour"
-            ],
-            "title": "SalaryPeriod"
-          },
-          "WorkMode": {
-            "type": "string",
-            "enum": [
-              "onsite",
-              "hybrid",
-              "remote"
-            ],
-            "title": "WorkMode"
-          }
-        }
-      },
-      "annotations": {
-        "readOnlyHint": false,
-        "destructiveHint": true,
-        "idempotentHint": true,
-        "openWorldHint": false
-      }
-    },
-    {
       "name": "update_job",
       "title": "Update Job",
       "description": "Change a job posting; only the fields sent are updated, e.g. status \"expired\" or\n\"unavailable\" when the posting closes. Candidates may change only `status` and `notes`.",
@@ -2254,63 +1803,29 @@
             "title": "Job Id"
           },
           "title": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 255,
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
             "title": "Title"
           },
           "apply_url": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 2048,
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
             "title": "Apply Url"
           },
           "company": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 255
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "maxLength": 255,
             "title": "Company"
           },
           "status": {
-            "anyOf": [
-              {
-                "$ref": "#/$defs/JobStatus"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "$ref": "#/$defs/JobStatus",
+            "title": "Status"
           },
           "category": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 120
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "maxLength": 120,
             "title": "Category"
           },
           "employment_type": {
@@ -2324,15 +1839,8 @@
             ]
           },
           "location": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 255
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "maxLength": 255,
             "title": "Location"
           },
           "work_mode": {
@@ -2346,39 +1854,18 @@
             ]
           },
           "compensation": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 255
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "maxLength": 255,
             "title": "Compensation"
           },
           "date_found": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "format": "date",
             "title": "Date Found"
           },
           "schedule": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 255
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "maxLength": 255,
             "title": "Schedule"
           },
           "fit_score": {
@@ -2395,15 +1882,8 @@
             "title": "Fit Score"
           },
           "notes": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 20000
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "maxLength": 20000,
             "title": "Notes"
           }
         },

@@ -89,7 +89,7 @@ def test_tools_keep_the_hand_written_servers_names_and_arguments():
     assert {"job_id", "filename", "content_text", "content_base64"} <= set(upload)
     assert "include_file" in tools["get_base_resume"].input_schema["properties"]
     assert tools["list_jobs"].annotations.read_only_hint is True
-    assert tools["delete_job"].annotations.destructive_hint is True
+    assert tools["update_job"].annotations.destructive_hint is False
     # Descriptions come from the route docstrings.
     assert "fit_score is 1 (poor) to 5 (excellent)" in tools["create_job"].description
 
@@ -131,6 +131,7 @@ def test_mcp_tools_list(client, hh):
     names = {t["name"] for t in tools}
     assert {"list_candidates", "get_candidate", "create_job", "upload_optimized_resume"} <= names
     assert not names & {"login", "create_api_key", "create_login_link", "update_user"}
+    assert not any(n.startswith("delete_") for n in names)
 
 
 def test_key_in_the_url(client, hh):
@@ -205,7 +206,15 @@ def test_mcp_headhunter_workflow(client, hh, candidate):
     )
     assert uploaded["structuredContent"]["filename"] == "globex.md"
 
-    updated = _call(client, headers, "update_job", {"job_id": job_id, "status": "unavailable"})
+    # Models often send null for every optional argument: those mean "leave it alone".
+    updated = _call(
+        client,
+        headers,
+        "update_job",
+        {"job_id": job_id, "status": "unavailable", "title": None, "company": None},
+    )
+    assert not updated.get("isError"), updated
+    assert updated["structuredContent"]["title"] == "Staff SRE"
     assert updated["structuredContent"]["status"] == "unavailable"
 
     # The candidate sees the posting and its tailored resume in the REST API.

@@ -2642,63 +2642,29 @@
       "JobUpdate": {
         "properties": {
           "title": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 255,
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
             "title": "Title"
           },
           "apply_url": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 2048,
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
             "title": "Apply Url"
           },
           "company": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 255
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "maxLength": 255,
             "title": "Company"
           },
           "status": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/JobStatus"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "$ref": "#/components/schemas/JobStatus",
+            "title": "Status"
           },
           "category": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 120
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "maxLength": 120,
             "title": "Category"
           },
           "employment_type": {
@@ -2712,15 +2678,8 @@
             ]
           },
           "location": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 255
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "maxLength": 255,
             "title": "Location"
           },
           "work_mode": {
@@ -2734,39 +2693,18 @@
             ]
           },
           "compensation": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 255
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "maxLength": 255,
             "title": "Compensation"
           },
           "date_found": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "format": "date",
             "title": "Date Found"
           },
           "schedule": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 255
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "maxLength": 255,
             "title": "Schedule"
           },
           "fit_score": {
@@ -2783,21 +2721,14 @@
             "title": "Fit Score"
           },
           "notes": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 20000
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "maxLength": 20000,
             "title": "Notes"
           }
         },
         "type": "object",
         "title": "JobUpdate",
-        "description": "Partial update: only the fields sent are changed.\n\nCandidates may change `status` and `notes`; headhunters may change everything."
+        "description": "Partial update: only the fields sent are changed.\n\nCandidates may change `status` and `notes`; headhunters may change everything.\nOnly employment_type, work_mode and fit_score can be cleared with null; the schema\nhides null on the others (the service rejects it), so MCP tools treat it as unset."
       },
       "LoginLinkCreated": {
         "properties": {

@@ -66,6 +66,7 @@ EXCLUDED: dict[str, str] = {
     "google_login": "Browser sign-in flow.",
     "google_link": "Browser sign-in flow.",
     "google_unlink": "Account settings for people, not AI clients.",
+    "list_users": "Account management stays with people; list_candidates covers candidates.",
     "create_user": "Account management stays with people.",
     "update_user": "Account management stays with people (it can set passwords).",
     "list_api_keys": "API keys can't manage API keys.",
@@ -79,6 +80,12 @@ EXCLUDED: dict[str, str] = {
         "Returns file bytes; get_optimized_resume gives the text (and base64)."
     ),
     "upload_optimized_resume_file": "Multipart twin of upload_optimized_resume (JSON).",
+    "update_candidate_profile": (
+        "Replaces the whole profile; preferences are the candidate's to set, not an AI's."
+    ),
+    "delete_job": "Deleting is left to people; update_job marks a closed posting.",
+    "delete_base_resume": "Deleting is left to people; no tool could put it back.",
+    "delete_optimized_resume": "Deleting is left to people; upload_optimized_resume replaces it.",
     "upload_base_resume": (
         "Multipart upload typed by the file name's extension, which a generated tool can't "
         "send; candidates upload their own base resume."

@@ -1,57 +1,44 @@
-"""Password hashing, JWT and API-key helpers."""
+"""Password hashing, session JWTs and personal API keys (zollo_platform.security)."""
 from __future__ import annotations
 
-import hashlib
-import secrets
 import uuid
-from datetime import UTC, datetime, timedelta
 from typing import Any
 
-import bcrypt
-import jwt
+from zollo_platform.security import ApiKeys, TokenIssuer, hash_password, verify_password
 
 from app.config import settings
 
+# Headhunter API keys (REST and MCP) start with this, so they're easy to spot and
+# can't be confused with a session JWT.
 API_KEY_PREFIX = "trove_"
 
+api_keys = ApiKeys(API_KEY_PREFIX)
+_tokens = TokenIssuer(
+    settings.secret_key,
+    algorithm=settings.jwt_algorithm,
+    expire_minutes=settings.access_token_expire_minutes,
+)
 
-def hash_password(password: str) -> str:
-    # bcrypt only looks at the first 72 bytes; truncate explicitly (bcrypt>=5 raises).
-    return bcrypt.hashpw(password.encode()[:72], bcrypt.gensalt()).decode()
-
-
-def verify_password(plain: str, hashed: str | None) -> bool:
-    if not hashed:
-        return False
-    try:
-        return bcrypt.checkpw(plain.encode()[:72], hashed.encode())
-    except ValueError:
-        return False
+__all__ = [
+    "API_KEY_PREFIX",
+    "create_access_token",
+    "decode_access_token",
+    "generate_api_key",
+    "hash_api_key",
+    "hash_password",
+    "is_api_key",
+    "verify_password",
+]
 
 
 def create_access_token(subject: str | uuid.UUID, extra: dict[str, Any] | None = None) -> str:
-    now = datetime.now(UTC)
-    payload: dict[str, Any] = {
-        "sub": str(subject),
-        "iat": now,
-        "exp": now + timedelta(minutes=settings.access_token_expire_minutes),
-    }
-    if extra:
-        payload.update(extra)
-    return jwt.encode(payload, settings.secret_key, algorithm=settings.jwt_algorithm)
+    return _tokens.create(subject, extra)
 
 
 def decode_access_token(token: str) -> dict[str, Any]:
-    return jwt.decode(token, settings.secret_key, algorithms=[settings.jwt_algorithm])
+    return _tokens.decode(token)
 
 
-def generate_api_key() -> str:
-    return API_KEY_PREFIX + secrets.token_urlsafe(32)
-
-
-def hash_api_key(key: str) -> str:
-    return hashlib.sha256(key.encode()).hexdigest()
-
-
-def is_api_key(token: str) -> bool:
-    return token.startswith(API_KEY_PREFIX)
+generate_api_key = api_keys.generate
+hash_api_key = api_keys.hash
+is_api_key = api_keys.is_key

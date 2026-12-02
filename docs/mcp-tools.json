@@ -2,260 +2,220 @@
   "server": "trove",
   "transport": "streamable-http",
   "path": "/mcp",
-  "auth": "Authorization: Bearer <headhunter API key>",
+  "auth": "Authorization: Bearer <API key>",
+  "generated_from": "openapi.json (one tool per operationId)",
+  "excluded_operations": {
+    "auth_config": "Only tells the sign-in page what to render.",
+    "create_api_key": "API keys can't manage API keys.",
+    "create_login_link": "Sign-in links are handed to candidates by people, never by AI tools.",
+    "create_user": "Account management stays with people.",
+    "delete_api_key": "API keys can't manage API keys.",
+    "download_base_resume": "Returns file bytes; get_base_resume gives the text (and base64).",
+    "download_optimized_resume": "Returns file bytes; get_optimized_resume gives the text (and base64).",
+    "google_authorize": "Browser sign-in flow.",
+    "google_link": "Browser sign-in flow.",
+    "google_login": "Browser sign-in flow.",
+    "google_unlink": "Account settings for people, not AI clients.",
+    "health": "Infrastructure probe.",
+    "list_api_keys": "API keys can't manage API keys.",
+    "list_login_links": "Sign-in links are handed to candidates by people, never by AI tools.",
+    "login": "MCP clients authenticate with an API key.",
+    "readiness": "Infrastructure probe.",
+    "redeem_login_link": "MCP clients authenticate with an API key.",
+    "register_candidate": "MCP clients authenticate with an API key.",
+    "revoke_login_links": "Sign-in links are handed to candidates by people, never by AI tools.",
+    "update_user": "Account management stays with people (it can set passwords).",
+    "upload_base_resume": "Multipart upload typed by the file name's extension, which a generated tool can't send; candidates upload their own base resume.",
+    "upload_optimized_resume_file": "Multipart twin of upload_optimized_resume (JSON)."
+  },
   "tools": [
     {
-      "name": "whoami",
-      "description": "The headhunter account this connection is authenticated as.",
+      "name": "build_info",
+      "title": "Build Info",
+      "description": "Current build plus the URLs integrations need. Requires authentication.",
       "inputSchema": {
-        "properties": {},
-        "title": "whoamiArguments",
-        "type": "object"
+        "type": "object",
+        "properties": {}
       },
       "outputSchema": {
-        "$defs": {
-          "UserRole": {
-            "enum": [
-              "candidate",
-              "headhunter"
-            ],
-            "title": "UserRole",
-            "type": "string"
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "git_commit": {
+            "type": "string",
+            "title": "Git Commit"
+          },
+          "build_time": {
+            "type": "string",
+            "title": "Build Time"
+          },
+          "environment": {
+            "type": "string",
+            "title": "Environment"
+          },
+          "public_url": {
+            "type": "string",
+            "title": "Public Url"
+          },
+          "api_docs_url": {
+            "type": "string",
+            "title": "Api Docs Url"
+          },
+          "openapi_url": {
+            "type": "string",
+            "title": "Openapi Url"
+          },
+          "mcp_url": {
+            "type": "string",
+            "title": "Mcp Url"
           }
         },
+        "type": "object",
+        "required": [
+          "version",
+          "git_commit",
+          "build_time",
+          "environment",
+          "public_url",
+          "api_docs_url",
+          "openapi_url",
+          "mcp_url"
+        ],
+        "title": "BuildInfo"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "create_job",
+      "title": "Create Job",
+      "description": "Post a job opening for a candidate. fit_score is 1 (poor) to 5 (excellent); explain\nthe score in notes. date_found defaults to today. 409 if that candidate already has a\njob with the same apply_url.",
+      "inputSchema": {
+        "type": "object",
         "properties": {
-          "id": {
+          "candidate_id": {
+            "type": "string",
             "format": "uuid",
-            "title": "Id",
-            "type": "string"
+            "title": "Candidate Id",
+            "description": "The candidate this posting is for."
           },
-          "email": {
-            "format": "email",
-            "title": "Email",
-            "type": "string"
+          "title": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Title",
+            "description": "Role name / job title."
           },
-          "display_name": {
-            "title": "Display Name",
-            "type": "string"
+          "apply_url": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Apply Url",
+            "description": "Where the candidate applies."
           },
-          "role": {
-            "$ref": "#/$defs/UserRole"
+          "company": {
+            "type": "string",
+            "maxLength": 255,
+            "title": "Company",
+            "default": ""
           },
-          "is_active": {
-            "title": "Is Active",
-            "type": "boolean"
+          "status": {
+            "$ref": "#/$defs/JobStatus",
+            "default": "new"
           },
-          "has_password": {
-            "title": "Has Password",
-            "type": "boolean"
+          "category": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Category",
+            "description": "Job category, e.g. Engineering.",
+            "default": ""
           },
-          "google_email": {
+          "employment_type": {
             "anyOf": [
               {
-                "type": "string"
+                "$ref": "#/$defs/EmploymentType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 255,
+            "title": "Location",
+            "default": ""
+          },
+          "work_mode": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/WorkMode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "compensation": {
+            "type": "string",
+            "maxLength": 255,
+            "title": "Compensation",
+            "description": "e.g. $150k-$180k + bonus.",
+            "default": ""
+          },
+          "date_found": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
               },
               {
                 "type": "null"
               }
             ],
-            "default": null,
-            "title": "Google Email"
+            "title": "Date Found",
+            "description": "Defaults to today."
           },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "email",
-          "display_name",
-          "role",
-          "is_active",
-          "has_password",
-          "created_at"
-        ],
-        "title": "UserRead",
-        "type": "object"
-      },
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false
-      }
-    },
-    {
-      "name": "list_candidates",
-      "description": "List active candidates with resume status and job counts.",
-      "inputSchema": {
-        "properties": {},
-        "title": "list_candidatesArguments",
-        "type": "object"
-      },
-      "outputSchema": {
-        "$defs": {
-          "CandidateSummary": {
-            "description": "A candidate as a headhunter sees them in a list.",
-            "properties": {
-              "id": {
-                "format": "uuid",
-                "title": "Id",
-                "type": "string"
+          "schedule": {
+            "type": "string",
+            "maxLength": 255,
+            "title": "Schedule",
+            "description": "Shift / schedule.",
+            "default": ""
+          },
+          "fit_score": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 5.0,
+                "minimum": 1.0
               },
-              "email": {
-                "title": "Email",
-                "type": "string"
-              },
-              "display_name": {
-                "title": "Display Name",
-                "type": "string"
-              },
-              "is_active": {
-                "title": "Is Active",
-                "type": "boolean"
-              },
-              "headline": {
-                "default": "",
-                "title": "Headline",
-                "type": "string"
-              },
-              "has_base_resume": {
-                "default": false,
-                "title": "Has Base Resume",
-                "type": "boolean"
-              },
-              "job_count": {
-                "default": 0,
-                "title": "Job Count",
-                "type": "integer"
-              },
-              "open_job_count": {
-                "default": 0,
-                "title": "Open Job Count",
-                "type": "integer"
+              {
+                "type": "null"
               }
-            },
-            "required": [
-              "id",
-              "email",
-              "display_name",
-              "is_active"
             ],
-            "title": "CandidateSummary",
-            "type": "object"
-          }
-        },
-        "properties": {
-          "result": {
-            "items": {
-              "$ref": "#/$defs/CandidateSummary"
-            },
-            "title": "Result",
-            "type": "array"
+            "title": "Fit Score",
+            "description": "Job-fit score, 1 (poor) to 5 (great)."
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 20000,
+            "title": "Notes",
+            "default": ""
           }
         },
         "required": [
-          "result"
+          "candidate_id",
+          "title",
+          "apply_url"
         ],
-        "title": "list_candidatesOutput",
-        "type": "object"
-      },
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false
-      }
-    },
-    {
-      "name": "get_candidate",
-      "description": "A candidate's job-search preferences (titles, categories, employment types,\nlocations, work modes, salary range, notes) and base-resume metadata.",
-      "inputSchema": {
-        "properties": {
-          "candidate_id": {
-            "title": "Candidate Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "candidate_id"
-        ],
-        "title": "get_candidateArguments",
-        "type": "object"
-      },
-      "outputSchema": {
         "$defs": {
-          "DocumentKind": {
-            "enum": [
-              "base_resume",
-              "optimized_resume"
-            ],
-            "title": "DocumentKind",
-            "type": "string"
-          },
-          "DocumentRead": {
-            "properties": {
-              "id": {
-                "format": "uuid",
-                "title": "Id",
-                "type": "string"
-              },
-              "kind": {
-                "$ref": "#/$defs/DocumentKind"
-              },
-              "candidate_id": {
-                "format": "uuid",
-                "title": "Candidate Id",
-                "type": "string"
-              },
-              "job_id": {
-                "anyOf": [
-                  {
-                    "format": "uuid",
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "default": null,
-                "title": "Job Id"
-              },
-              "filename": {
-                "title": "Filename",
-                "type": "string"
-              },
-              "content_type": {
-                "title": "Content Type",
-                "type": "string"
-              },
-              "size_bytes": {
-                "title": "Size Bytes",
-                "type": "integer"
-              },
-              "created_at": {
-                "format": "date-time",
-                "title": "Created At",
-                "type": "string"
-              },
-              "updated_at": {
-                "format": "date-time",
-                "title": "Updated At",
-                "type": "string"
-              }
-            },
-            "required": [
-              "id",
-              "kind",
-              "candidate_id",
-              "filename",
-              "content_type",
-              "size_bytes",
-              "created_at",
-              "updated_at"
-            ],
-            "title": "DocumentRead",
-            "type": "object"
-          },
           "EmploymentType": {
+            "type": "string",
             "enum": [
               "permanent",
               "contract",
@@ -266,157 +226,511 @@
               "freelance",
               "other"
             ],
-            "title": "EmploymentType",
-            "type": "string"
+            "title": "EmploymentType"
           },
-          "ProfileRead": {
-            "properties": {
-              "headline": {
-                "default": "",
-                "description": "One-line summary.",
-                "maxLength": 255,
-                "title": "Headline",
-                "type": "string"
-              },
-              "desired_titles": {
-                "description": "Job titles sought.",
-                "items": {
-                  "type": "string"
-                },
-                "title": "Desired Titles",
-                "type": "array"
-              },
-              "job_categories": {
-                "description": "e.g. Engineering.",
-                "items": {
-                  "type": "string"
-                },
-                "title": "Job Categories",
-                "type": "array"
-              },
-              "employment_types": {
-                "items": {
-                  "$ref": "#/$defs/EmploymentType"
-                },
-                "title": "Employment Types",
-                "type": "array"
-              },
-              "locations": {
-                "description": "Preferred locations.",
-                "items": {
-                  "type": "string"
-                },
-                "title": "Locations",
-                "type": "array"
-              },
-              "work_modes": {
-                "items": {
-                  "$ref": "#/$defs/WorkMode"
-                },
-                "title": "Work Modes",
-                "type": "array"
-              },
-              "willing_to_relocate": {
-                "default": false,
-                "title": "Willing To Relocate",
-                "type": "boolean"
-              },
-              "salary_min": {
-                "anyOf": [
-                  {
-                    "minimum": 0,
-                    "type": "integer"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "default": null,
-                "title": "Salary Min"
-              },
-              "salary_max": {
-                "anyOf": [
-                  {
-                    "minimum": 0,
-                    "type": "integer"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "default": null,
-                "title": "Salary Max"
-              },
-              "salary_currency": {
-                "default": "USD",
-                "description": "ISO 4217 code, e.g. USD.",
-                "pattern": "^[A-Za-z]{3}$",
-                "title": "Salary Currency",
-                "type": "string"
-              },
-              "salary_period": {
-                "$ref": "#/$defs/SalaryPeriod",
-                "default": "year"
-              },
-              "notes": {
-                "default": "",
-                "description": "Must-haves, deal-breakers\u2026",
-                "maxLength": 10000,
-                "title": "Notes",
-                "type": "string"
-              },
-              "updated_at": {
-                "anyOf": [
-                  {
-                    "format": "date-time",
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "default": null,
-                "title": "Updated At"
-              }
-            },
-            "title": "ProfileRead",
-            "type": "object"
-          },
-          "SalaryPeriod": {
+          "JobStatus": {
+            "type": "string",
             "enum": [
-              "year",
-              "hour"
+              "new",
+              "interested",
+              "applied",
+              "interviewing",
+              "offer",
+              "rejected",
+              "not_interested",
+              "expired",
+              "unavailable"
             ],
-            "title": "SalaryPeriod",
-            "type": "string"
+            "title": "JobStatus"
           },
           "WorkMode": {
+            "type": "string",
             "enum": [
               "onsite",
               "hybrid",
               "remote"
             ],
-            "title": "WorkMode",
-            "type": "string"
+            "title": "WorkMode"
           }
-        },
+        }
+      },
+      "outputSchema": {
         "properties": {
           "id": {
+            "type": "string",
             "format": "uuid",
-            "title": "Id",
-            "type": "string"
+            "title": "Id"
+          },
+          "candidate_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Candidate Id"
+          },
+          "candidate_name": {
+            "type": "string",
+            "title": "Candidate Name",
+            "default": ""
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "company": {
+            "type": "string",
+            "title": "Company"
+          },
+          "apply_url": {
+            "type": "string",
+            "title": "Apply Url"
+          },
+          "status": {
+            "$ref": "#/$defs/JobStatus"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "employment_type": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/EmploymentType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "location": {
+            "type": "string",
+            "title": "Location"
+          },
+          "work_mode": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/WorkMode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "compensation": {
+            "type": "string",
+            "title": "Compensation"
+          },
+          "date_found": {
+            "type": "string",
+            "format": "date",
+            "title": "Date Found"
+          },
+          "schedule": {
+            "type": "string",
+            "title": "Schedule"
+          },
+          "fit_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fit Score"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          },
+          "optimized_resume": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/DocumentRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "candidate_id",
+          "title",
+          "company",
+          "apply_url",
+          "status",
+          "category",
+          "employment_type",
+          "location",
+          "work_mode",
+          "compensation",
+          "date_found",
+          "schedule",
+          "fit_score",
+          "notes",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "JobRead",
+        "$defs": {
+          "DocumentKind": {
+            "type": "string",
+            "enum": [
+              "base_resume",
+              "optimized_resume"
+            ],
+            "title": "DocumentKind"
+          },
+          "DocumentRead": {
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "title": "Id"
+              },
+              "kind": {
+                "$ref": "#/$defs/DocumentKind"
+              },
+              "candidate_id": {
+                "type": "string",
+                "format": "uuid",
+                "title": "Candidate Id"
+              },
+              "job_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Job Id"
+              },
+              "filename": {
+                "type": "string",
+                "title": "Filename"
+              },
+              "content_type": {
+                "type": "string",
+                "title": "Content Type"
+              },
+              "size_bytes": {
+                "type": "integer",
+                "title": "Size Bytes"
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time",
+                "title": "Created At"
+              },
+              "updated_at": {
+                "type": "string",
+                "format": "date-time",
+                "title": "Updated At"
+              }
+            },
+            "type": "object",
+            "required": [
+              "id",
+              "kind",
+              "candidate_id",
+              "filename",
+              "content_type",
+              "size_bytes",
+              "created_at",
+              "updated_at"
+            ],
+            "title": "DocumentRead"
+          },
+          "EmploymentType": {
+            "type": "string",
+            "enum": [
+              "permanent",
+              "contract",
+              "contract_to_hire",
+              "part_time",
+              "temporary",
+              "internship",
+              "freelance",
+              "other"
+            ],
+            "title": "EmploymentType"
+          },
+          "JobStatus": {
+            "type": "string",
+            "enum": [
+              "new",
+              "interested",
+              "applied",
+              "interviewing",
+              "offer",
+              "rejected",
+              "not_interested",
+              "expired",
+              "unavailable"
+            ],
+            "title": "JobStatus"
+          },
+          "WorkMode": {
+            "type": "string",
+            "enum": [
+              "onsite",
+              "hybrid",
+              "remote"
+            ],
+            "title": "WorkMode"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "delete_base_resume",
+      "title": "Delete Base Resume",
+      "description": "Delete the candidate's base resume.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "candidate_id": {
+            "type": "string",
+            "title": "Candidate Id"
+          }
+        },
+        "required": [
+          "candidate_id"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "delete_job",
+      "title": "Delete Job",
+      "description": "Delete a job posting and its optimized resume (headhunters only).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Job Id"
+          }
+        },
+        "required": [
+          "job_id"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "delete_optimized_resume",
+      "title": "Delete Optimized Resume",
+      "description": "Remove the optimized resume attached to a job (headhunters only).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Job Id"
+          }
+        },
+        "required": [
+          "job_id"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_base_resume",
+      "title": "Get Base Resume Content",
+      "description": "The candidate's base resume as extracted plain text in text_content, for rewriting by\nan AI headhunter; include_file=true also returns the original file as base64.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "candidate_id": {
+            "type": "string",
+            "title": "Candidate Id"
+          },
+          "include_file": {
+            "type": "boolean",
+            "description": "Also return the file as base64.",
+            "default": false,
+            "title": "Include File"
+          }
+        },
+        "required": [
+          "candidate_id"
+        ]
+      },
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/$defs/DocumentKind"
+          },
+          "candidate_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Candidate Id"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "content_type": {
+            "type": "string",
+            "title": "Content Type"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "text_content": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text Content"
+          },
+          "content_base64": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content Base64"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "candidate_id",
+          "filename",
+          "content_type",
+          "size_bytes",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "DocumentContent",
+        "description": "Metadata plus the extracted text (and optionally the raw file, base64).",
+        "$defs": {
+          "DocumentKind": {
+            "type": "string",
+            "enum": [
+              "base_resume",
+              "optimized_resume"
+            ],
+            "title": "DocumentKind"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_candidate",
+      "title": "Get Candidate",
+      "description": "A candidate's search preferences and base-resume metadata.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "candidate_id": {
+            "type": "string",
+            "title": "Candidate Id"
+          }
+        },
+        "required": [
+          "candidate_id"
+        ]
+      },
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
           },
           "email": {
-            "title": "Email",
-            "type": "string"
+            "type": "string",
+            "title": "Email"
           },
           "display_name": {
-            "title": "Display Name",
-            "type": "string"
+            "type": "string",
+            "title": "Display Name"
           },
           "is_active": {
-            "title": "Is Active",
-            "type": "boolean"
+            "type": "boolean",
+            "title": "Is Active"
           },
           "profile": {
             "$ref": "#/$defs/ProfileRead"
@@ -429,10 +743,10 @@
               {
                 "type": "null"
               }
-            ],
-            "default": null
+            ]
           }
         },
+        "type": "object",
         "required": [
           "id",
           "email",
@@ -441,225 +755,461 @@
           "profile"
         ],
         "title": "CandidateDetail",
-        "type": "object"
-      },
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false
-      }
-    },
-    {
-      "name": "get_base_resume",
-      "description": "Download a candidate's base resume. Returns extracted plain text in\ntext_content; set include_file=true to also get the original file as base64.",
-      "inputSchema": {
-        "properties": {
-          "candidate_id": {
-            "title": "Candidate Id",
-            "type": "string"
-          },
-          "include_file": {
-            "default": false,
-            "title": "Include File",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "candidate_id"
-        ],
-        "title": "get_base_resumeArguments",
-        "type": "object"
-      },
-      "outputSchema": {
         "$defs": {
           "DocumentKind": {
+            "type": "string",
             "enum": [
               "base_resume",
               "optimized_resume"
             ],
-            "title": "DocumentKind",
-            "type": "string"
-          }
-        },
-        "description": "Metadata plus the extracted text (and optionally the raw file, base64).",
-        "properties": {
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
+            "title": "DocumentKind"
           },
-          "kind": {
-            "$ref": "#/$defs/DocumentKind"
-          },
-          "candidate_id": {
-            "format": "uuid",
-            "title": "Candidate Id",
-            "type": "string"
-          },
-          "job_id": {
-            "anyOf": [
-              {
+          "DocumentRead": {
+            "properties": {
+              "id": {
+                "type": "string",
                 "format": "uuid",
-                "type": "string"
+                "title": "Id"
               },
-              {
-                "type": "null"
+              "kind": {
+                "$ref": "#/$defs/DocumentKind"
+              },
+              "candidate_id": {
+                "type": "string",
+                "format": "uuid",
+                "title": "Candidate Id"
+              },
+              "job_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Job Id"
+              },
+              "filename": {
+                "type": "string",
+                "title": "Filename"
+              },
+              "content_type": {
+                "type": "string",
+                "title": "Content Type"
+              },
+              "size_bytes": {
+                "type": "integer",
+                "title": "Size Bytes"
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time",
+                "title": "Created At"
+              },
+              "updated_at": {
+                "type": "string",
+                "format": "date-time",
+                "title": "Updated At"
               }
+            },
+            "type": "object",
+            "required": [
+              "id",
+              "kind",
+              "candidate_id",
+              "filename",
+              "content_type",
+              "size_bytes",
+              "created_at",
+              "updated_at"
             ],
-            "default": null,
+            "title": "DocumentRead"
+          },
+          "EmploymentType": {
+            "type": "string",
+            "enum": [
+              "permanent",
+              "contract",
+              "contract_to_hire",
+              "part_time",
+              "temporary",
+              "internship",
+              "freelance",
+              "other"
+            ],
+            "title": "EmploymentType"
+          },
+          "ProfileRead": {
+            "properties": {
+              "headline": {
+                "type": "string",
+                "maxLength": 255,
+                "title": "Headline",
+                "description": "One-line summary.",
+                "default": ""
+              },
+              "desired_titles": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "title": "Desired Titles",
+                "description": "Job titles sought."
+              },
+              "job_categories": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "title": "Job Categories",
+                "description": "e.g. Engineering."
+              },
+              "employment_types": {
+                "items": {
+                  "$ref": "#/$defs/EmploymentType"
+                },
+                "type": "array",
+                "title": "Employment Types"
+              },
+              "locations": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "title": "Locations",
+                "description": "Preferred locations."
+              },
+              "work_modes": {
+                "items": {
+                  "$ref": "#/$defs/WorkMode"
+                },
+                "type": "array",
+                "title": "Work Modes"
+              },
+              "willing_to_relocate": {
+                "type": "boolean",
+                "title": "Willing To Relocate",
+                "default": false
+              },
+              "salary_min": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0.0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Salary Min"
+              },
+              "salary_max": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0.0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Salary Max"
+              },
+              "salary_currency": {
+                "type": "string",
+                "pattern": "^[A-Za-z]{3}$",
+                "title": "Salary Currency",
+                "description": "ISO 4217 code, e.g. USD.",
+                "default": "USD"
+              },
+              "salary_period": {
+                "$ref": "#/$defs/SalaryPeriod",
+                "default": "year"
+              },
+              "notes": {
+                "type": "string",
+                "maxLength": 10000,
+                "title": "Notes",
+                "description": "Must-haves, deal-breakers\u2026",
+                "default": ""
+              },
+              "updated_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Updated At"
+              }
+            },
+            "type": "object",
+            "title": "ProfileRead"
+          },
+          "SalaryPeriod": {
+            "type": "string",
+            "enum": [
+              "year",
+              "hour"
+            ],
+            "title": "SalaryPeriod"
+          },
+          "WorkMode": {
+            "type": "string",
+            "enum": [
+              "onsite",
+              "hybrid",
+              "remote"
+            ],
+            "title": "WorkMode"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_job",
+      "title": "Get Job",
+      "description": "One job posting, including optimized-resume metadata.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "format": "uuid",
             "title": "Job Id"
-          },
-          "filename": {
-            "title": "Filename",
-            "type": "string"
-          },
-          "content_type": {
-            "title": "Content Type",
-            "type": "string"
-          },
-          "size_bytes": {
-            "title": "Size Bytes",
-            "type": "integer"
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "updated_at": {
-            "format": "date-time",
-            "title": "Updated At",
-            "type": "string"
-          },
-          "text_content": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Text Content"
-          },
-          "content_base64": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Content Base64"
           }
         },
         "required": [
+          "job_id"
+        ]
+      },
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "candidate_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Candidate Id"
+          },
+          "candidate_name": {
+            "type": "string",
+            "title": "Candidate Name",
+            "default": ""
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "company": {
+            "type": "string",
+            "title": "Company"
+          },
+          "apply_url": {
+            "type": "string",
+            "title": "Apply Url"
+          },
+          "status": {
+            "$ref": "#/$defs/JobStatus"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "employment_type": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/EmploymentType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "location": {
+            "type": "string",
+            "title": "Location"
+          },
+          "work_mode": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/WorkMode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "compensation": {
+            "type": "string",
+            "title": "Compensation"
+          },
+          "date_found": {
+            "type": "string",
+            "format": "date",
+            "title": "Date Found"
+          },
+          "schedule": {
+            "type": "string",
+            "title": "Schedule"
+          },
+          "fit_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fit Score"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          },
+          "optimized_resume": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/DocumentRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
           "id",
-          "kind",
           "candidate_id",
-          "filename",
-          "content_type",
-          "size_bytes",
+          "title",
+          "company",
+          "apply_url",
+          "status",
+          "category",
+          "employment_type",
+          "location",
+          "work_mode",
+          "compensation",
+          "date_found",
+          "schedule",
+          "fit_score",
+          "notes",
           "created_at",
           "updated_at"
         ],
-        "title": "DocumentContent",
-        "type": "object"
-      },
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false
-      }
-    },
-    {
-      "name": "get_job_options",
-      "description": "Allowed values for job status, employment type and work mode, and the job\ncategories already in use (reuse them for consistency).",
-      "inputSchema": {
-        "properties": {},
-        "title": "get_job_optionsArguments",
-        "type": "object"
-      },
-      "outputSchema": {
+        "title": "JobRead",
         "$defs": {
-          "Option": {
+          "DocumentKind": {
+            "type": "string",
+            "enum": [
+              "base_resume",
+              "optimized_resume"
+            ],
+            "title": "DocumentKind"
+          },
+          "DocumentRead": {
             "properties": {
-              "value": {
-                "title": "Value",
-                "type": "string"
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "title": "Id"
               },
-              "label": {
-                "title": "Label",
-                "type": "string"
+              "kind": {
+                "$ref": "#/$defs/DocumentKind"
+              },
+              "candidate_id": {
+                "type": "string",
+                "format": "uuid",
+                "title": "Candidate Id"
+              },
+              "job_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Job Id"
+              },
+              "filename": {
+                "type": "string",
+                "title": "Filename"
+              },
+              "content_type": {
+                "type": "string",
+                "title": "Content Type"
+              },
+              "size_bytes": {
+                "type": "integer",
+                "title": "Size Bytes"
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time",
+                "title": "Created At"
+              },
+              "updated_at": {
+                "type": "string",
+                "format": "date-time",
+                "title": "Updated At"
               }
             },
+            "type": "object",
             "required": [
-              "value",
-              "label"
+              "id",
+              "kind",
+              "candidate_id",
+              "filename",
+              "content_type",
+              "size_bytes",
+              "created_at",
+              "updated_at"
             ],
-            "title": "Option",
-            "type": "object"
-          }
-        },
-        "properties": {
-          "statuses": {
-            "items": {
-              "$ref": "#/$defs/Option"
-            },
-            "title": "Statuses",
-            "type": "array"
+            "title": "DocumentRead"
           },
-          "employment_types": {
-            "items": {
-              "$ref": "#/$defs/Option"
-            },
-            "title": "Employment Types",
-            "type": "array"
+          "EmploymentType": {
+            "type": "string",
+            "enum": [
+              "permanent",
+              "contract",
+              "contract_to_hire",
+              "part_time",
+              "temporary",
+              "internship",
+              "freelance",
+              "other"
+            ],
+            "title": "EmploymentType"
           },
-          "work_modes": {
-            "items": {
-              "$ref": "#/$defs/Option"
-            },
-            "title": "Work Modes",
-            "type": "array"
-          },
-          "salary_periods": {
-            "items": {
-              "$ref": "#/$defs/Option"
-            },
-            "title": "Salary Periods",
-            "type": "array"
-          },
-          "categories": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Categories",
-            "type": "array"
-          }
-        },
-        "required": [
-          "statuses",
-          "employment_types",
-          "work_modes",
-          "salary_periods",
-          "categories"
-        ],
-        "title": "JobOptions",
-        "type": "object"
-      },
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false
-      }
-    },
-    {
-      "name": "list_jobs",
-      "description": "List job postings, optionally for one candidate, filtered by status or a\nsearch string matched against title, company, location and category.",
-      "inputSchema": {
-        "$defs": {
           "JobStatus": {
+            "type": "string",
             "enum": [
               "new",
               "interested",
@@ -671,10 +1221,321 @@
               "expired",
               "unavailable"
             ],
-            "title": "JobStatus",
-            "type": "string"
+            "title": "JobStatus"
+          },
+          "WorkMode": {
+            "type": "string",
+            "enum": [
+              "onsite",
+              "hybrid",
+              "remote"
+            ],
+            "title": "WorkMode"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_job_options",
+      "title": "Job Options",
+      "description": "Allowed values for status, employment type and work mode, plus the job categories\nalready in use (reuse them for consistency).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "outputSchema": {
+        "properties": {
+          "statuses": {
+            "items": {
+              "$ref": "#/$defs/Option"
+            },
+            "type": "array",
+            "title": "Statuses"
+          },
+          "employment_types": {
+            "items": {
+              "$ref": "#/$defs/Option"
+            },
+            "type": "array",
+            "title": "Employment Types"
+          },
+          "work_modes": {
+            "items": {
+              "$ref": "#/$defs/Option"
+            },
+            "type": "array",
+            "title": "Work Modes"
+          },
+          "salary_periods": {
+            "items": {
+              "$ref": "#/$defs/Option"
+            },
+            "type": "array",
+            "title": "Salary Periods"
+          },
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Categories"
           }
         },
+        "type": "object",
+        "required": [
+          "statuses",
+          "employment_types",
+          "work_modes",
+          "salary_periods",
+          "categories"
+        ],
+        "title": "JobOptions",
+        "$defs": {
+          "Option": {
+            "properties": {
+              "value": {
+                "type": "string",
+                "title": "Value"
+              },
+              "label": {
+                "type": "string",
+                "title": "Label"
+              }
+            },
+            "type": "object",
+            "required": [
+              "value",
+              "label"
+            ],
+            "title": "Option"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_optimized_resume",
+      "title": "Get Optimized Resume Content",
+      "description": "The optimized resume attached to a job, as extracted plain text (and the file as\nbase64 with include_file=true).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Job Id"
+          },
+          "include_file": {
+            "type": "boolean",
+            "description": "Also return the file as base64.",
+            "default": false,
+            "title": "Include File"
+          }
+        },
+        "required": [
+          "job_id"
+        ]
+      },
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/$defs/DocumentKind"
+          },
+          "candidate_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Candidate Id"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "content_type": {
+            "type": "string",
+            "title": "Content Type"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "text_content": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text Content"
+          },
+          "content_base64": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content Base64"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "candidate_id",
+          "filename",
+          "content_type",
+          "size_bytes",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "DocumentContent",
+        "description": "Metadata plus the extracted text (and optionally the raw file, base64).",
+        "$defs": {
+          "DocumentKind": {
+            "type": "string",
+            "enum": [
+              "base_resume",
+              "optimized_resume"
+            ],
+            "title": "DocumentKind"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_candidates",
+      "title": "List Candidates",
+      "description": "Every candidate, with resume and job counts (headhunters only).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "include_inactive": {
+            "type": "boolean",
+            "default": false,
+            "title": "Include Inactive"
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "result": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/CandidateSummary"
+            },
+            "title": "Response List Candidates"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "$defs": {
+          "CandidateSummary": {
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "title": "Id"
+              },
+              "email": {
+                "type": "string",
+                "title": "Email"
+              },
+              "display_name": {
+                "type": "string",
+                "title": "Display Name"
+              },
+              "is_active": {
+                "type": "boolean",
+                "title": "Is Active"
+              },
+              "headline": {
+                "type": "string",
+                "title": "Headline",
+                "default": ""
+              },
+              "has_base_resume": {
+                "type": "boolean",
+                "title": "Has Base Resume",
+                "default": false
+              },
+              "job_count": {
+                "type": "integer",
+                "title": "Job Count",
+                "default": 0
+              },
+              "open_job_count": {
+                "type": "integer",
+                "title": "Open Job Count",
+                "default": 0
+              }
+            },
+            "type": "object",
+            "required": [
+              "id",
+              "email",
+              "display_name",
+              "is_active"
+            ],
+            "title": "CandidateSummary",
+            "description": "A candidate as a headhunter sees them in a list."
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_jobs",
+      "title": "List Jobs",
+      "description": "Jobs visible to the caller: a candidate's own, or all for headhunters. Filter by\ncandidate, by status, or by a search string matched against title, company, location\nand category.",
+      "inputSchema": {
+        "type": "object",
         "properties": {
           "candidate_id": {
             "anyOf": [
@@ -685,22 +1546,21 @@
                 "type": "null"
               }
             ],
-            "default": null,
+            "description": "Headhunters: filter by candidate.",
             "title": "Candidate Id"
           },
           "status": {
             "anyOf": [
               {
+                "type": "array",
                 "items": {
                   "$ref": "#/$defs/JobStatus"
-                },
-                "type": "array"
+                }
               },
               {
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Status"
           },
           "q": {
@@ -712,74 +1572,102 @@
                 "type": "null"
               }
             ],
-            "default": null,
+            "description": "Search title, company, location, category.",
             "title": "Q"
           }
         },
-        "title": "list_jobsArguments",
-        "type": "object"
+        "$defs": {
+          "JobStatus": {
+            "type": "string",
+            "enum": [
+              "new",
+              "interested",
+              "applied",
+              "interviewing",
+              "offer",
+              "rejected",
+              "not_interested",
+              "expired",
+              "unavailable"
+            ],
+            "title": "JobStatus"
+          }
+        }
       },
       "outputSchema": {
+        "type": "object",
+        "properties": {
+          "result": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/JobRead"
+            },
+            "title": "Response List Jobs"
+          }
+        },
+        "required": [
+          "result"
+        ],
         "$defs": {
           "DocumentKind": {
+            "type": "string",
             "enum": [
               "base_resume",
               "optimized_resume"
             ],
-            "title": "DocumentKind",
-            "type": "string"
+            "title": "DocumentKind"
           },
           "DocumentRead": {
             "properties": {
               "id": {
+                "type": "string",
                 "format": "uuid",
-                "title": "Id",
-                "type": "string"
+                "title": "Id"
               },
               "kind": {
                 "$ref": "#/$defs/DocumentKind"
               },
               "candidate_id": {
+                "type": "string",
                 "format": "uuid",
-                "title": "Candidate Id",
-                "type": "string"
+                "title": "Candidate Id"
               },
               "job_id": {
                 "anyOf": [
                   {
-                    "format": "uuid",
-                    "type": "string"
+                    "type": "string",
+                    "format": "uuid"
                   },
                   {
                     "type": "null"
                   }
                 ],
-                "default": null,
                 "title": "Job Id"
               },
               "filename": {
-                "title": "Filename",
-                "type": "string"
+                "type": "string",
+                "title": "Filename"
               },
               "content_type": {
-                "title": "Content Type",
-                "type": "string"
+                "type": "string",
+                "title": "Content Type"
               },
               "size_bytes": {
-                "title": "Size Bytes",
-                "type": "integer"
+                "type": "integer",
+                "title": "Size Bytes"
               },
               "created_at": {
+                "type": "string",
                 "format": "date-time",
-                "title": "Created At",
-                "type": "string"
+                "title": "Created At"
               },
               "updated_at": {
+                "type": "string",
                 "format": "date-time",
-                "title": "Updated At",
-                "type": "string"
+                "title": "Updated At"
               }
             },
+            "type": "object",
             "required": [
               "id",
               "kind",
@@ -790,10 +1678,10 @@
               "created_at",
               "updated_at"
             ],
-            "title": "DocumentRead",
-            "type": "object"
+            "title": "DocumentRead"
           },
           "EmploymentType": {
+            "type": "string",
             "enum": [
               "permanent",
               "contract",
@@ -804,44 +1692,43 @@
               "freelance",
               "other"
             ],
-            "title": "EmploymentType",
-            "type": "string"
+            "title": "EmploymentType"
           },
           "JobRead": {
             "properties": {
               "id": {
+                "type": "string",
                 "format": "uuid",
-                "title": "Id",
-                "type": "string"
+                "title": "Id"
               },
               "candidate_id": {
+                "type": "string",
                 "format": "uuid",
-                "title": "Candidate Id",
-                "type": "string"
+                "title": "Candidate Id"
               },
               "candidate_name": {
-                "default": "",
+                "type": "string",
                 "title": "Candidate Name",
-                "type": "string"
+                "default": ""
               },
               "title": {
-                "title": "Title",
-                "type": "string"
+                "type": "string",
+                "title": "Title"
               },
               "company": {
-                "title": "Company",
-                "type": "string"
+                "type": "string",
+                "title": "Company"
               },
               "apply_url": {
-                "title": "Apply Url",
-                "type": "string"
+                "type": "string",
+                "title": "Apply Url"
               },
               "status": {
                 "$ref": "#/$defs/JobStatus"
               },
               "category": {
-                "title": "Category",
-                "type": "string"
+                "type": "string",
+                "title": "Category"
               },
               "employment_type": {
                 "anyOf": [
@@ -854,8 +1741,8 @@
                 ]
               },
               "location": {
-                "title": "Location",
-                "type": "string"
+                "type": "string",
+                "title": "Location"
               },
               "work_mode": {
                 "anyOf": [
@@ -868,17 +1755,17 @@
                 ]
               },
               "compensation": {
-                "title": "Compensation",
-                "type": "string"
+                "type": "string",
+                "title": "Compensation"
               },
               "date_found": {
+                "type": "string",
                 "format": "date",
-                "title": "Date Found",
-                "type": "string"
+                "title": "Date Found"
               },
               "schedule": {
-                "title": "Schedule",
-                "type": "string"
+                "type": "string",
+                "title": "Schedule"
               },
               "fit_score": {
                 "anyOf": [
@@ -892,8 +1779,8 @@
                 "title": "Fit Score"
               },
               "notes": {
-                "title": "Notes",
-                "type": "string"
+                "type": "string",
+                "title": "Notes"
               },
               "optimized_resume": {
                 "anyOf": [
@@ -903,20 +1790,20 @@
                   {
                     "type": "null"
                   }
-                ],
-                "default": null
+                ]
               },
               "created_at": {
+                "type": "string",
                 "format": "date-time",
-                "title": "Created At",
-                "type": "string"
+                "title": "Created At"
               },
               "updated_at": {
+                "type": "string",
                 "format": "date-time",
-                "title": "Updated At",
-                "type": "string"
+                "title": "Updated At"
               }
             },
+            "type": "object",
             "required": [
               "id",
               "candidate_id",
@@ -936,10 +1823,10 @@
               "created_at",
               "updated_at"
             ],
-            "title": "JobRead",
-            "type": "object"
+            "title": "JobRead"
           },
           "JobStatus": {
+            "type": "string",
             "enum": [
               "new",
               "interested",
@@ -951,33 +1838,112 @@
               "expired",
               "unavailable"
             ],
-            "title": "JobStatus",
-            "type": "string"
+            "title": "JobStatus"
           },
           "WorkMode": {
+            "type": "string",
             "enum": [
               "onsite",
               "hybrid",
               "remote"
             ],
-            "title": "WorkMode",
-            "type": "string"
+            "title": "WorkMode"
           }
-        },
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_users",
+      "title": "List Users",
+      "description": "Every account, candidates and headhunters (headhunters only).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "outputSchema": {
+        "type": "object",
         "properties": {
           "result": {
             "items": {
-              "$ref": "#/$defs/JobRead"
+              "$ref": "#/$defs/UserRead"
             },
-            "title": "Result",
-            "type": "array"
+            "type": "array",
+            "title": "Response List Users"
           }
         },
         "required": [
           "result"
         ],
-        "title": "list_jobsOutput",
-        "type": "object"
+        "$defs": {
+          "UserRead": {
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "title": "Id"
+              },
+              "email": {
+                "type": "string",
+                "format": "email",
+                "title": "Email"
+              },
+              "display_name": {
+                "type": "string",
+                "title": "Display Name"
+              },
+              "role": {
+                "$ref": "#/$defs/UserRole"
+              },
+              "is_active": {
+                "type": "boolean",
+                "title": "Is Active"
+              },
+              "has_password": {
+                "type": "boolean",
+                "title": "Has Password"
+              },
+              "google_email": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Google Email"
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time",
+                "title": "Created At"
+              }
+            },
+            "type": "object",
+            "required": [
+              "id",
+              "email",
+              "display_name",
+              "role",
+              "is_active",
+              "has_password",
+              "created_at"
+            ],
+            "title": "UserRead"
+          },
+          "UserRole": {
+            "type": "string",
+            "enum": [
+              "candidate",
+              "headhunter"
+            ],
+            "title": "UserRole"
+          }
+        }
       },
       "annotations": {
         "readOnlyHint": true,
@@ -985,277 +1951,258 @@
       }
     },
     {
-      "name": "get_job",
-      "description": "One job posting, including optimized-resume metadata.",
+      "name": "update_candidate_profile",
+      "title": "Update Profile",
+      "description": "Replace the candidate's search preferences (titles, salary, locations\u2026).",
       "inputSchema": {
+        "type": "object",
         "properties": {
-          "job_id": {
-            "format": "uuid",
-            "title": "Job Id",
-            "type": "string"
+          "candidate_id": {
+            "type": "string",
+            "title": "Candidate Id"
+          },
+          "headline": {
+            "type": "string",
+            "maxLength": 255,
+            "title": "Headline",
+            "description": "One-line summary.",
+            "default": ""
+          },
+          "desired_titles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Desired Titles",
+            "description": "Job titles sought."
+          },
+          "job_categories": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Job Categories",
+            "description": "e.g. Engineering."
+          },
+          "employment_types": {
+            "items": {
+              "$ref": "#/$defs/EmploymentType"
+            },
+            "type": "array",
+            "title": "Employment Types"
+          },
+          "locations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Locations",
+            "description": "Preferred locations."
+          },
+          "work_modes": {
+            "items": {
+              "$ref": "#/$defs/WorkMode"
+            },
+            "type": "array",
+            "title": "Work Modes"
+          },
+          "willing_to_relocate": {
+            "type": "boolean",
+            "title": "Willing To Relocate",
+            "default": false
+          },
+          "salary_min": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Salary Min"
+          },
+          "salary_max": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Salary Max"
+          },
+          "salary_currency": {
+            "type": "string",
+            "pattern": "^[A-Za-z]{3}$",
+            "title": "Salary Currency",
+            "description": "ISO 4217 code, e.g. USD.",
+            "default": "USD"
+          },
+          "salary_period": {
+            "$ref": "#/$defs/SalaryPeriod",
+            "default": "year"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 10000,
+            "title": "Notes",
+            "description": "Must-haves, deal-breakers\u2026",
+            "default": ""
           }
         },
         "required": [
-          "job_id"
+          "candidate_id"
         ],
-        "title": "get_jobArguments",
-        "type": "object"
+        "$defs": {
+          "EmploymentType": {
+            "type": "string",
+            "enum": [
+              "permanent",
+              "contract",
+              "contract_to_hire",
+              "part_time",
+              "temporary",
+              "internship",
+              "freelance",
+              "other"
+            ],
+            "title": "EmploymentType"
+          },
+          "SalaryPeriod": {
+            "type": "string",
+            "enum": [
+              "year",
+              "hour"
+            ],
+            "title": "SalaryPeriod"
+          },
+          "WorkMode": {
+            "type": "string",
+            "enum": [
+              "onsite",
+              "hybrid",
+              "remote"
+            ],
+            "title": "WorkMode"
+          }
+        }
       },
       "outputSchema": {
-        "$defs": {
-          "DocumentKind": {
-            "enum": [
-              "base_resume",
-              "optimized_resume"
-            ],
-            "title": "DocumentKind",
-            "type": "string"
-          },
-          "DocumentRead": {
-            "properties": {
-              "id": {
-                "format": "uuid",
-                "title": "Id",
-                "type": "string"
-              },
-              "kind": {
-                "$ref": "#/$defs/DocumentKind"
-              },
-              "candidate_id": {
-                "format": "uuid",
-                "title": "Candidate Id",
-                "type": "string"
-              },
-              "job_id": {
-                "anyOf": [
-                  {
-                    "format": "uuid",
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "default": null,
-                "title": "Job Id"
-              },
-              "filename": {
-                "title": "Filename",
-                "type": "string"
-              },
-              "content_type": {
-                "title": "Content Type",
-                "type": "string"
-              },
-              "size_bytes": {
-                "title": "Size Bytes",
-                "type": "integer"
-              },
-              "created_at": {
-                "format": "date-time",
-                "title": "Created At",
-                "type": "string"
-              },
-              "updated_at": {
-                "format": "date-time",
-                "title": "Updated At",
-                "type": "string"
-              }
-            },
-            "required": [
-              "id",
-              "kind",
-              "candidate_id",
-              "filename",
-              "content_type",
-              "size_bytes",
-              "created_at",
-              "updated_at"
-            ],
-            "title": "DocumentRead",
-            "type": "object"
-          },
-          "EmploymentType": {
-            "enum": [
-              "permanent",
-              "contract",
-              "contract_to_hire",
-              "part_time",
-              "temporary",
-              "internship",
-              "freelance",
-              "other"
-            ],
-            "title": "EmploymentType",
-            "type": "string"
-          },
-          "JobStatus": {
-            "enum": [
-              "new",
-              "interested",
-              "applied",
-              "interviewing",
-              "offer",
-              "rejected",
-              "not_interested",
-              "expired",
-              "unavailable"
-            ],
-            "title": "JobStatus",
-            "type": "string"
-          },
-          "WorkMode": {
-            "enum": [
-              "onsite",
-              "hybrid",
-              "remote"
-            ],
-            "title": "WorkMode",
-            "type": "string"
-          }
-        },
         "properties": {
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
+          "headline": {
+            "type": "string",
+            "maxLength": 255,
+            "title": "Headline",
+            "description": "One-line summary.",
+            "default": ""
           },
-          "candidate_id": {
-            "format": "uuid",
-            "title": "Candidate Id",
-            "type": "string"
+          "desired_titles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Desired Titles",
+            "description": "Job titles sought."
           },
-          "candidate_name": {
-            "default": "",
-            "title": "Candidate Name",
-            "type": "string"
+          "job_categories": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Job Categories",
+            "description": "e.g. Engineering."
           },
-          "title": {
-            "title": "Title",
-            "type": "string"
+          "employment_types": {
+            "items": {
+              "$ref": "#/$defs/EmploymentType"
+            },
+            "type": "array",
+            "title": "Employment Types"
           },
-          "company": {
-            "title": "Company",
-            "type": "string"
+          "locations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Locations",
+            "description": "Preferred locations."
           },
-          "apply_url": {
-            "title": "Apply Url",
-            "type": "string"
+          "work_modes": {
+            "items": {
+              "$ref": "#/$defs/WorkMode"
+            },
+            "type": "array",
+            "title": "Work Modes"
           },
-          "status": {
-            "$ref": "#/$defs/JobStatus"
+          "willing_to_relocate": {
+            "type": "boolean",
+            "title": "Willing To Relocate",
+            "default": false
           },
-          "category": {
-            "title": "Category",
-            "type": "string"
-          },
-          "employment_type": {
+          "salary_min": {
             "anyOf": [
               {
-                "$ref": "#/$defs/EmploymentType"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "location": {
-            "title": "Location",
-            "type": "string"
-          },
-          "work_mode": {
-            "anyOf": [
-              {
-                "$ref": "#/$defs/WorkMode"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "compensation": {
-            "title": "Compensation",
-            "type": "string"
-          },
-          "date_found": {
-            "format": "date",
-            "title": "Date Found",
-            "type": "string"
-          },
-          "schedule": {
-            "title": "Schedule",
-            "type": "string"
-          },
-          "fit_score": {
-            "anyOf": [
-              {
-                "type": "integer"
+                "type": "integer",
+                "minimum": 0.0
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Fit Score"
+            "title": "Salary Min"
+          },
+          "salary_max": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Salary Max"
+          },
+          "salary_currency": {
+            "type": "string",
+            "pattern": "^[A-Za-z]{3}$",
+            "title": "Salary Currency",
+            "description": "ISO 4217 code, e.g. USD.",
+            "default": "USD"
+          },
+          "salary_period": {
+            "$ref": "#/$defs/SalaryPeriod",
+            "default": "year"
           },
           "notes": {
+            "type": "string",
+            "maxLength": 10000,
             "title": "Notes",
-            "type": "string"
-          },
-          "optimized_resume": {
-            "anyOf": [
-              {
-                "$ref": "#/$defs/DocumentRead"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
+            "description": "Must-haves, deal-breakers\u2026",
+            "default": ""
           },
           "updated_at": {
-            "format": "date-time",
-            "title": "Updated At",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
           }
         },
-        "required": [
-          "id",
-          "candidate_id",
-          "title",
-          "company",
-          "apply_url",
-          "status",
-          "category",
-          "employment_type",
-          "location",
-          "work_mode",
-          "compensation",
-          "date_found",
-          "schedule",
-          "fit_score",
-          "notes",
-          "created_at",
-          "updated_at"
-        ],
-        "title": "JobRead",
-        "type": "object"
-      },
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false
-      }
-    },
-    {
-      "name": "create_job",
-      "description": "Post a job opening for a candidate. fit_score is 1 (poor) to 5 (excellent);\nexplain the score in notes. date_found defaults to today. Fails if the\ncandidate already has a job with the same apply_url.",
-      "inputSchema": {
+        "type": "object",
+        "title": "ProfileRead",
         "$defs": {
           "EmploymentType": {
+            "type": "string",
             "enum": [
               "permanent",
               "contract",
@@ -1266,472 +2213,82 @@
               "freelance",
               "other"
             ],
-            "title": "EmploymentType",
-            "type": "string"
+            "title": "EmploymentType"
           },
-          "JobStatus": {
+          "SalaryPeriod": {
+            "type": "string",
             "enum": [
-              "new",
-              "interested",
-              "applied",
-              "interviewing",
-              "offer",
-              "rejected",
-              "not_interested",
-              "expired",
-              "unavailable"
+              "year",
+              "hour"
             ],
-            "title": "JobStatus",
-            "type": "string"
+            "title": "SalaryPeriod"
           },
           "WorkMode": {
+            "type": "string",
             "enum": [
               "onsite",
               "hybrid",
               "remote"
             ],
-            "title": "WorkMode",
-            "type": "string"
+            "title": "WorkMode"
           }
-        },
-        "properties": {
-          "candidate_id": {
-            "format": "uuid",
-            "title": "Candidate Id",
-            "type": "string"
-          },
-          "title": {
-            "title": "Title",
-            "type": "string"
-          },
-          "apply_url": {
-            "title": "Apply Url",
-            "type": "string"
-          },
-          "company": {
-            "default": "",
-            "title": "Company",
-            "type": "string"
-          },
-          "status": {
-            "$ref": "#/$defs/JobStatus",
-            "default": "new"
-          },
-          "category": {
-            "default": "",
-            "title": "Category",
-            "type": "string"
-          },
-          "employment_type": {
-            "anyOf": [
-              {
-                "$ref": "#/$defs/EmploymentType"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null
-          },
-          "location": {
-            "default": "",
-            "title": "Location",
-            "type": "string"
-          },
-          "work_mode": {
-            "anyOf": [
-              {
-                "$ref": "#/$defs/WorkMode"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null
-          },
-          "compensation": {
-            "default": "",
-            "title": "Compensation",
-            "type": "string"
-          },
-          "date_found": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Date Found"
-          },
-          "schedule": {
-            "default": "",
-            "title": "Schedule",
-            "type": "string"
-          },
-          "fit_score": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Fit Score"
-          },
-          "notes": {
-            "default": "",
-            "title": "Notes",
-            "type": "string"
-          }
-        },
-        "required": [
-          "candidate_id",
-          "title",
-          "apply_url"
-        ],
-        "title": "create_jobArguments",
-        "type": "object"
-      },
-      "outputSchema": {
-        "$defs": {
-          "DocumentKind": {
-            "enum": [
-              "base_resume",
-              "optimized_resume"
-            ],
-            "title": "DocumentKind",
-            "type": "string"
-          },
-          "DocumentRead": {
-            "properties": {
-              "id": {
-                "format": "uuid",
-                "title": "Id",
-                "type": "string"
-              },
-              "kind": {
-                "$ref": "#/$defs/DocumentKind"
-              },
-              "candidate_id": {
-                "format": "uuid",
-                "title": "Candidate Id",
-                "type": "string"
-              },
-              "job_id": {
-                "anyOf": [
-                  {
-                    "format": "uuid",
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "default": null,
-                "title": "Job Id"
-              },
-              "filename": {
-                "title": "Filename",
-                "type": "string"
-              },
-              "content_type": {
-                "title": "Content Type",
-                "type": "string"
-              },
-              "size_bytes": {
-                "title": "Size Bytes",
-                "type": "integer"
-              },
-              "created_at": {
-                "format": "date-time",
-                "title": "Created At",
-                "type": "string"
-              },
-              "updated_at": {
-                "format": "date-time",
-                "title": "Updated At",
-                "type": "string"
-              }
-            },
-            "required": [
-              "id",
-              "kind",
-              "candidate_id",
-              "filename",
-              "content_type",
-              "size_bytes",
-              "created_at",
-              "updated_at"
-            ],
-            "title": "DocumentRead",
-            "type": "object"
-          },
-          "EmploymentType": {
-            "enum": [
-              "permanent",
-              "contract",
-              "contract_to_hire",
-              "part_time",
-              "temporary",
-              "internship",
-              "freelance",
-              "other"
-            ],
-            "title": "EmploymentType",
-            "type": "string"
-          },
-          "JobStatus": {
-            "enum": [
-              "new",
-              "interested",
-              "applied",
-              "interviewing",
-              "offer",
-              "rejected",
-              "not_interested",
-              "expired",
-              "unavailable"
-            ],
-            "title": "JobStatus",
-            "type": "string"
-          },
-          "WorkMode": {
-            "enum": [
-              "onsite",
-              "hybrid",
-              "remote"
-            ],
-            "title": "WorkMode",
-            "type": "string"
-          }
-        },
-        "properties": {
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "candidate_id": {
-            "format": "uuid",
-            "title": "Candidate Id",
-            "type": "string"
-          },
-          "candidate_name": {
-            "default": "",
-            "title": "Candidate Name",
-            "type": "string"
-          },
-          "title": {
-            "title": "Title",
-            "type": "string"
-          },
-          "company": {
-            "title": "Company",
-            "type": "string"
-          },
-          "apply_url": {
-            "title": "Apply Url",
-            "type": "string"
-          },
-          "status": {
-            "$ref": "#/$defs/JobStatus"
-          },
-          "category": {
-            "title": "Category",
-            "type": "string"
-          },
-          "employment_type": {
-            "anyOf": [
-              {
-                "$ref": "#/$defs/EmploymentType"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "location": {
-            "title": "Location",
-            "type": "string"
-          },
-          "work_mode": {
-            "anyOf": [
-              {
-                "$ref": "#/$defs/WorkMode"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "compensation": {
-            "title": "Compensation",
-            "type": "string"
-          },
-          "date_found": {
-            "format": "date",
-            "title": "Date Found",
-            "type": "string"
-          },
-          "schedule": {
-            "title": "Schedule",
-            "type": "string"
-          },
-          "fit_score": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Fit Score"
-          },
-          "notes": {
-            "title": "Notes",
-            "type": "string"
-          },
-          "optimized_resume": {
-            "anyOf": [
-              {
-                "$ref": "#/$defs/DocumentRead"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "updated_at": {
-            "format": "date-time",
-            "title": "Updated At",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "candidate_id",
-          "title",
-          "company",
-          "apply_url",
-          "status",
-          "category",
-          "employment_type",
-          "location",
-          "work_mode",
-          "compensation",
-          "date_found",
-          "schedule",
-          "fit_score",
-          "notes",
-          "created_at",
-          "updated_at"
-        ],
-        "title": "JobRead",
-        "type": "object"
+        }
       },
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
         "openWorldHint": false
       }
     },
     {
       "name": "update_job",
-      "description": "Change a job posting. Only the fields you pass are updated; e.g. set\nstatus to \"expired\" or \"unavailable\" when the posting closes.",
+      "title": "Update Job",
+      "description": "Change a job posting; only the fields sent are updated, e.g. status \"expired\" or\n\"unavailable\" when the posting closes. Candidates may change only `status` and `notes`.",
       "inputSchema": {
-        "$defs": {
-          "EmploymentType": {
-            "enum": [
-              "permanent",
-              "contract",
-              "contract_to_hire",
-              "part_time",
-              "temporary",
-              "internship",
-              "freelance",
-              "other"
-            ],
-            "title": "EmploymentType",
-            "type": "string"
-          },
-          "JobStatus": {
-            "enum": [
-              "new",
-              "interested",
-              "applied",
-              "interviewing",
-              "offer",
-              "rejected",
-              "not_interested",
-              "expired",
-              "unavailable"
-            ],
-            "title": "JobStatus",
-            "type": "string"
-          },
-          "WorkMode": {
-            "enum": [
-              "onsite",
-              "hybrid",
-              "remote"
-            ],
-            "title": "WorkMode",
-            "type": "string"
-          }
-        },
+        "type": "object",
         "properties": {
           "job_id": {
+            "type": "string",
             "format": "uuid",
-            "title": "Job Id",
-            "type": "string"
+            "title": "Job Id"
           },
           "title": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 255,
+                "minLength": 1
               },
               {
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Title"
           },
           "apply_url": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 2048,
+                "minLength": 1
               },
               {
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Apply Url"
           },
           "company": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 255
               },
               {
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Company"
           },
           "status": {
@@ -1742,19 +2299,18 @@
               {
                 "type": "null"
               }
-            ],
-            "default": null
+            ]
           },
           "category": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 120
               },
               {
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Category"
           },
           "employment_type": {
@@ -1765,19 +2321,18 @@
               {
                 "type": "null"
               }
-            ],
-            "default": null
+            ]
           },
           "location": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 255
               },
               {
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Location"
           },
           "work_mode": {
@@ -1788,44 +2343,185 @@
               {
                 "type": "null"
               }
-            ],
-            "default": null
+            ]
           },
           "compensation": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 255
               },
               {
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Compensation"
           },
           "date_found": {
             "anyOf": [
               {
-                "format": "date",
-                "type": "string"
+                "type": "string",
+                "format": "date"
               },
               {
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Date Found"
           },
           "schedule": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 255
               },
               {
                 "type": "null"
               }
             ],
-            "default": null,
+            "title": "Schedule"
+          },
+          "fit_score": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 5.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fit Score"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "required": [
+          "job_id"
+        ],
+        "$defs": {
+          "EmploymentType": {
+            "type": "string",
+            "enum": [
+              "permanent",
+              "contract",
+              "contract_to_hire",
+              "part_time",
+              "temporary",
+              "internship",
+              "freelance",
+              "other"
+            ],
+            "title": "EmploymentType"
+          },
+          "JobStatus": {
+            "type": "string",
+            "enum": [
+              "new",
+              "interested",
+              "applied",
+              "interviewing",
+              "offer",
+              "rejected",
+              "not_interested",
+              "expired",
+              "unavailable"
+            ],
+            "title": "JobStatus"
+          },
+          "WorkMode": {
+            "type": "string",
+            "enum": [
+              "onsite",
+              "hybrid",
+              "remote"
+            ],
+            "title": "WorkMode"
+          }
+        }
+      },
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "candidate_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Candidate Id"
+          },
+          "candidate_name": {
+            "type": "string",
+            "title": "Candidate Name",
+            "default": ""
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "company": {
+            "type": "string",
+            "title": "Company"
+          },
+          "apply_url": {
+            "type": "string",
+            "title": "Apply Url"
+          },
+          "status": {
+            "$ref": "#/$defs/JobStatus"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "employment_type": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/EmploymentType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "location": {
+            "type": "string",
+            "title": "Location"
+          },
+          "work_mode": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/WorkMode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "compensation": {
+            "type": "string",
+            "title": "Compensation"
+          },
+          "date_found": {
+            "type": "string",
+            "format": "date",
+            "title": "Date Found"
+          },
+          "schedule": {
+            "type": "string",
             "title": "Schedule"
           },
           "fit_score": {
@@ -1837,227 +2533,11 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Fit Score"
           },
           "notes": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
+            "type": "string",
             "title": "Notes"
-          }
-        },
-        "required": [
-          "job_id"
-        ],
-        "title": "update_jobArguments",
-        "type": "object"
-      },
-      "outputSchema": {
-        "$defs": {
-          "DocumentKind": {
-            "enum": [
-              "base_resume",
-              "optimized_resume"
-            ],
-            "title": "DocumentKind",
-            "type": "string"
-          },
-          "DocumentRead": {
-            "properties": {
-              "id": {
-                "format": "uuid",
-                "title": "Id",
-                "type": "string"
-              },
-              "kind": {
-                "$ref": "#/$defs/DocumentKind"
-              },
-              "candidate_id": {
-                "format": "uuid",
-                "title": "Candidate Id",
-                "type": "string"
-              },
-              "job_id": {
-                "anyOf": [
-                  {
-                    "format": "uuid",
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "default": null,
-                "title": "Job Id"
-              },
-              "filename": {
-                "title": "Filename",
-                "type": "string"
-              },
-              "content_type": {
-                "title": "Content Type",
-                "type": "string"
-              },
-              "size_bytes": {
-                "title": "Size Bytes",
-                "type": "integer"
-              },
-              "created_at": {
-                "format": "date-time",
-                "title": "Created At",
-                "type": "string"
-              },
-              "updated_at": {
-                "format": "date-time",
-                "title": "Updated At",
-                "type": "string"
-              }
-            },
-            "required": [
-              "id",
-              "kind",
-              "candidate_id",
-              "filename",
-              "content_type",
-              "size_bytes",
-              "created_at",
-              "updated_at"
-            ],
-            "title": "DocumentRead",
-            "type": "object"
-          },
-          "EmploymentType": {
-            "enum": [
-              "permanent",
-              "contract",
-              "contract_to_hire",
-              "part_time",
-              "temporary",
-              "internship",
-              "freelance",
-              "other"
-            ],
-            "title": "EmploymentType",
-            "type": "string"
-          },
-          "JobStatus": {
-            "enum": [
-              "new",
-              "interested",
-              "applied",
-              "interviewing",
-              "offer",
-              "rejected",
-              "not_interested",
-              "expired",
-              "unavailable"
-            ],
-            "title": "JobStatus",
-            "type": "string"
-          },
-          "WorkMode": {
-            "enum": [
-              "onsite",
-              "hybrid",
-              "remote"
-            ],
-            "title": "WorkMode",
-            "type": "string"
-          }
-        },
-        "properties": {
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "candidate_id": {
-            "format": "uuid",
-            "title": "Candidate Id",
-            "type": "string"
-          },
-          "candidate_name": {
-            "default": "",
-            "title": "Candidate Name",
-            "type": "string"
-          },
-          "title": {
-            "title": "Title",
-            "type": "string"
-          },
-          "company": {
-            "title": "Company",
-            "type": "string"
-          },
-          "apply_url": {
-            "title": "Apply Url",
-            "type": "string"
-          },
-          "status": {
-            "$ref": "#/$defs/JobStatus"
-          },
-          "category": {
-            "title": "Category",
-            "type": "string"
-          },
-          "employment_type": {
-            "anyOf": [
-              {
-                "$ref": "#/$defs/EmploymentType"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "location": {
-            "title": "Location",
-            "type": "string"
-          },
-          "work_mode": {
-            "anyOf": [
-              {
-                "$ref": "#/$defs/WorkMode"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "compensation": {
-            "title": "Compensation",
-            "type": "string"
-          },
-          "date_found": {
-            "format": "date",
-            "title": "Date Found",
-            "type": "string"
-          },
-          "schedule": {
-            "title": "Schedule",
-            "type": "string"
-          },
-          "fit_score": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Fit Score"
-          },
-          "notes": {
-            "title": "Notes",
-            "type": "string"
           },
           "optimized_resume": {
             "anyOf": [
@@ -2067,20 +2547,20 @@
               {
                 "type": "null"
               }
-            ],
-            "default": null
+            ]
           },
           "created_at": {
+            "type": "string",
             "format": "date-time",
-            "title": "Created At",
-            "type": "string"
+            "title": "Created At"
           },
           "updated_at": {
+            "type": "string",
             "format": "date-time",
-            "title": "Updated At",
-            "type": "string"
+            "title": "Updated At"
           }
         },
+        "type": "object",
         "required": [
           "id",
           "candidate_id",
@@ -2101,28 +2581,142 @@
           "updated_at"
         ],
         "title": "JobRead",
-        "type": "object"
+        "$defs": {
+          "DocumentKind": {
+            "type": "string",
+            "enum": [
+              "base_resume",
+              "optimized_resume"
+            ],
+            "title": "DocumentKind"
+          },
+          "DocumentRead": {
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "title": "Id"
+              },
+              "kind": {
+                "$ref": "#/$defs/DocumentKind"
+              },
+              "candidate_id": {
+                "type": "string",
+                "format": "uuid",
+                "title": "Candidate Id"
+              },
+              "job_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Job Id"
+              },
+              "filename": {
+                "type": "string",
+                "title": "Filename"
+              },
+              "content_type": {
+                "type": "string",
+                "title": "Content Type"
+              },
+              "size_bytes": {
+                "type": "integer",
+                "title": "Size Bytes"
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time",
+                "title": "Created At"
+              },
+              "updated_at": {
+                "type": "string",
+                "format": "date-time",
+                "title": "Updated At"
+              }
+            },
+            "type": "object",
+            "required": [
+              "id",
+              "kind",
+              "candidate_id",
+              "filename",
+              "content_type",
+              "size_bytes",
+              "created_at",
+              "updated_at"
+            ],
+            "title": "DocumentRead"
+          },
+          "EmploymentType": {
+            "type": "string",
+            "enum": [
+              "permanent",
+              "contract",
+              "contract_to_hire",
+              "part_time",
+              "temporary",
+              "internship",
+              "freelance",
+              "other"
+            ],
+            "title": "EmploymentType"
+          },
+          "JobStatus": {
+            "type": "string",
+            "enum": [
+              "new",
+              "interested",
+              "applied",
+              "interviewing",
+              "offer",
+              "rejected",
+              "not_interested",
+              "expired",
+              "unavailable"
+            ],
+            "title": "JobStatus"
+          },
+          "WorkMode": {
+            "type": "string",
+            "enum": [
+              "onsite",
+              "hybrid",
+              "remote"
+            ],
+            "title": "WorkMode"
+          }
+        }
       },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
+        "idempotentHint": false,
         "openWorldHint": false
       }
     },
     {
       "name": "upload_optimized_resume",
-      "description": "Attach a resume rewritten for this specific job, replacing any earlier one.\nPass Markdown/plain text in content_text, or a PDF/DOCX file in content_base64\n(with a matching filename extension).",
+      "title": "Upload Optimized Resume Content",
+      "description": "Attach a resume rewritten for this specific job, replacing any earlier one. Send\nMarkdown/plain text in content_text, or a PDF/DOCX file in content_base64 (with a\nmatching filename extension). Same as the multipart upload.",
       "inputSchema": {
+        "type": "object",
         "properties": {
           "job_id": {
+            "type": "string",
             "format": "uuid",
-            "title": "Job Id",
-            "type": "string"
+            "title": "Job Id"
           },
           "filename": {
-            "default": "optimized-resume.md",
+            "type": "string",
+            "maxLength": 255,
             "title": "Filename",
-            "type": "string"
+            "default": "optimized-resume.md"
           },
           "content_text": {
             "anyOf": [
@@ -2133,8 +2727,8 @@
                 "type": "null"
               }
             ],
-            "default": null,
-            "title": "Content Text"
+            "title": "Content Text",
+            "description": "Resume as Markdown/plain text."
           },
           "content_base64": {
             "anyOf": [
@@ -2145,77 +2739,65 @@
                 "type": "null"
               }
             ],
-            "default": null,
-            "title": "Content Base64"
+            "title": "Content Base64",
+            "description": "A binary file (PDF/DOCX)."
           }
         },
         "required": [
           "job_id"
-        ],
-        "title": "upload_optimized_resumeArguments",
-        "type": "object"
+        ]
       },
       "outputSchema": {
-        "$defs": {
-          "DocumentKind": {
-            "enum": [
-              "base_resume",
-              "optimized_resume"
-            ],
-            "title": "DocumentKind",
-            "type": "string"
-          }
-        },
         "properties": {
           "id": {
+            "type": "string",
             "format": "uuid",
-            "title": "Id",
-            "type": "string"
+            "title": "Id"
           },
           "kind": {
             "$ref": "#/$defs/DocumentKind"
           },
           "candidate_id": {
+            "type": "string",
             "format": "uuid",
-            "title": "Candidate Id",
-            "type": "string"
+            "title": "Candidate Id"
           },
           "job_id": {
             "anyOf": [
               {
-                "format": "uuid",
-                "type": "string"
+                "type": "string",
+                "format": "uuid"
               },
               {
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Job Id"
           },
           "filename": {
-            "title": "Filename",
-            "type": "string"
+            "type": "string",
+            "title": "Filename"
           },
           "content_type": {
-            "title": "Content Type",
-            "type": "string"
+            "type": "string",
+            "title": "Content Type"
           },
           "size_bytes": {
-            "title": "Size Bytes",
-            "type": "integer"
+            "type": "integer",
+            "title": "Size Bytes"
           },
           "created_at": {
+            "type": "string",
             "format": "date-time",
-            "title": "Created At",
-            "type": "string"
+            "title": "Created At"
           },
           "updated_at": {
+            "type": "string",
             "format": "date-time",
-            "title": "Updated At",
-            "type": "string"
+            "title": "Updated At"
           }
         },
+        "type": "object",
         "required": [
           "id",
           "kind",
@@ -2227,134 +2809,97 @@
           "updated_at"
         ],
         "title": "DocumentRead",
-        "type": "object"
-      },
-      "annotations": {
-        "readOnlyHint": false,
-        "destructiveHint": false,
-        "openWorldHint": false
-      }
-    },
-    {
-      "name": "get_optimized_resume",
-      "description": "The optimized resume attached to a job, as extracted text (and base64 file\nif include_file=true).",
-      "inputSchema": {
-        "properties": {
-          "job_id": {
-            "format": "uuid",
-            "title": "Job Id",
-            "type": "string"
-          },
-          "include_file": {
-            "default": false,
-            "title": "Include File",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "job_id"
-        ],
-        "title": "get_optimized_resumeArguments",
-        "type": "object"
-      },
-      "outputSchema": {
         "$defs": {
           "DocumentKind": {
+            "type": "string",
             "enum": [
               "base_resume",
               "optimized_resume"
             ],
-            "title": "DocumentKind",
-            "type": "string"
+            "title": "DocumentKind"
           }
-        },
-        "description": "Metadata plus the extracted text (and optionally the raw file, base64).",
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "whoami",
+      "title": "Me",
+      "description": "The authenticated user.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "outputSchema": {
         "properties": {
           "id": {
+            "type": "string",
             "format": "uuid",
-            "title": "Id",
-            "type": "string"
+            "title": "Id"
           },
-          "kind": {
-            "$ref": "#/$defs/DocumentKind"
+          "email": {
+            "type": "string",
+            "format": "email",
+            "title": "Email"
           },
-          "candidate_id": {
-            "format": "uuid",
-            "title": "Candidate Id",
-            "type": "string"
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
           },
-          "job_id": {
+          "role": {
+            "$ref": "#/$defs/UserRole"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "has_password": {
+            "type": "boolean",
+            "title": "Has Password"
+          },
+          "google_email": {
             "anyOf": [
               {
-                "format": "uuid",
                 "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "default": null,
-            "title": "Job Id"
-          },
-          "filename": {
-            "title": "Filename",
-            "type": "string"
-          },
-          "content_type": {
-            "title": "Content Type",
-            "type": "string"
-          },
-          "size_bytes": {
-            "title": "Size Bytes",
-            "type": "integer"
+            "title": "Google Email"
           },
           "created_at": {
+            "type": "string",
             "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "updated_at": {
-            "format": "date-time",
-            "title": "Updated At",
-            "type": "string"
-          },
-          "text_content": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Text Content"
-          },
-          "content_base64": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Content Base64"
+            "title": "Created At"
           }
         },
+        "type": "object",
         "required": [
           "id",
-          "kind",
-          "candidate_id",
-          "filename",
-          "content_type",
-          "size_bytes",
-          "created_at",
-          "updated_at"
+          "email",
+          "display_name",
+          "role",
+          "is_active",
+          "has_password",
+          "created_at"
         ],
-        "title": "DocumentContent",
-        "type": "object"
+        "title": "UserRead",
+        "$defs": {
+          "UserRole": {
+            "type": "string",
+            "enum": [
+              "candidate",
+              "headhunter"
+            ],
+            "title": "UserRole"
+          }
+        }
       },
       "annotations": {
         "readOnlyHint": true,

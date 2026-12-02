@@ -18,6 +18,10 @@ dependencies = [
     "email-validator==2.3.0",
     # MCP server (streamable HTTP), mounted at /mcp.
     "mcp==2.3.0",
+    # Prometheus /metrics (zollo_platform.observability).
+    "prometheus-client==0.26.0",
+    # Shared Zollo Platform code: errors, DB, security, auth, health, logging/metrics, MCP.
+    "zollo-platform[mcp] @ https://github.com/zollo/platform/releases/download/py-v0.1.1/zollo_platform-0.1.1-py3-none-any.whl",
     # Resume text extraction (PDF / DOCX) so AI headhunters can read resumes.
     "pypdf==6.21.1",
     "python-docx==1.2.0",

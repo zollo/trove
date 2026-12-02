@@ -1,34 +1,10 @@
-"""Domain errors shared by the REST API and the MCP server.
+"""Domain errors raised by the service layer; main.py maps them to HTTP responses.
 
-Services raise these; the API maps them to HTTP responses (see main.py) and the
-MCP tools turn them into tool errors the model can read.
+The classes are the Zollo Platform ones (zollo_platform.errors); TroveError is the base.
 """
 from __future__ import annotations
 
+from zollo_platform.errors import AppError as TroveError
+from zollo_platform.errors import Conflict, Forbidden, Invalid, NotFound, TooLarge
 
-class TroveError(Exception):
-    status_code = 400
-
-    def __init__(self, detail: str):
-        super().__init__(detail)
-        self.detail = detail
-
-
-class NotFound(TroveError):
-    status_code = 404
-
-
-class Forbidden(TroveError):
-    status_code = 403
-
-
-class Conflict(TroveError):
-    status_code = 409
-
-
-class Invalid(TroveError):
-    status_code = 422
-
-
-class TooLarge(TroveError):
-    status_code = 413
+__all__ = ["Conflict", "Forbidden", "Invalid", "NotFound", "TooLarge", "TroveError"]

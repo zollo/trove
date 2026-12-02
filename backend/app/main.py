@@ -3,22 +3,22 @@ from __future__ import annotations
 
 import logging
 import secrets
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
-from starlette.routing import Route
+from zollo_platform.errors import install_error_handler
+from zollo_platform.mcp import MCP_PATH
+from zollo_platform.observability import install_observability
 
 from app.api.routes import api_router
 from app.config import settings
-from app.core.errors import TroveError
 from app.db import AsyncSessionLocal
-from app.mcp_server import mcp_endpoint
+from app.mcp_server import create_mcp
 from app.models.user import UserRole
 from app.services import user_service
 
-logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("trove")
 
 DESCRIPTION = """\
@@ -28,8 +28,9 @@ Trove is a job-search portal shared by **candidates** and their **headhunters**
 * Authenticate with `Authorization: Bearer <token>`: a session token from
   `POST /api/auth/login`, or a headhunter API key (`trove_…`) created in the UI.
 * Wherever a `candidate_id` is accepted, `me` means the caller.
-* The same operations are exposed as **MCP tools** over streamable HTTP at `/mcp`;
-  each tool is named after the `operationId` of its REST counterpart.
+* The same operations are **MCP tools** over streamable HTTP at `/mcp` (headhunters
+  only), generated from this schema: each tool is named after the `operationId` of its
+  REST counterpart.
 """
 
 
@@ -58,13 +59,13 @@ async def _bootstrap_headhunter() -> None:
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     try:
         await _bootstrap_headhunter()
     except Exception:  # noqa: BLE001
         # Don't crash the API if bootstrap fails (e.g. migrations not yet run).
         logger.exception("Headhunter bootstrap failed; continuing")
-    async with mcp_endpoint.lifespan():
+    async with mcp.lifespan():
         yield
 
 
@@ -74,6 +75,7 @@ app = FastAPI(
     version=settings.app_version,
     lifespan=lifespan,
 )
+mcp = create_mcp(app)
 
 app.add_middleware(
     CORSMiddleware,
@@ -84,17 +86,14 @@ app.add_middleware(
 )
 
 
-@app.exception_handler(TroveError)
-async def _trove_error(_: Request, exc: TroveError) -> JSONResponse:
-    return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
-
+# JSON logs with request ids, Prometheus metrics at /metrics; ?key= is redacted.
+install_observability(app, service="trove")
+install_error_handler(app)
 
 app.include_router(api_router)
-# Plain Starlette routes stay out of the OpenAPI schema.
-app.router.routes.append(Route("/mcp", endpoint=mcp_endpoint, methods=["GET", "POST", "DELETE"]))
-app.router.routes.append(Route("/mcp/", endpoint=mcp_endpoint, methods=["GET", "POST", "DELETE"]))
+mcp.mount()
 
 
 @app.get("/", include_in_schema=False)
 async def root() -> dict:
-    return {"name": "Trove", "version": app.version, "docs": "/docs", "mcp": "/mcp"}
+    return {"name": "Trove", "version": app.version, "docs": "/docs", "mcp": MCP_PATH}

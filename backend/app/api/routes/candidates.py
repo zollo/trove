@@ -98,7 +98,8 @@ async def get_base_resume_content(
     actor: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> DocumentContent:
-    """Base resume metadata and extracted plain text, for rewriting by an AI headhunter."""
+    """The candidate's base resume as extracted plain text in text_content, for rewriting by
+    an AI headhunter; include_file=true also returns the original file as base64."""
     candidate = await candidate_service.resolve_candidate(db, actor, candidate_id)
     doc = await document_service.get_base_resume(db, candidate)
     return document_service.to_content(doc, include_file)
@@ -114,6 +115,7 @@ async def delete_base_resume(
     actor: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
+    """Delete the candidate's base resume."""
     candidate = await candidate_service.resolve_candidate(db, actor, candidate_id)
     await document_service.delete_base_resume(db, candidate)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

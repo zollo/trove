@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Trove",
-    "description": "Trove is a job-search portal shared by **candidates** and their **headhunters**\n(human or AI).\n\n* Authenticate with `Authorization: Bearer <token>`: a session token from\n  `POST /api/auth/login`, or a headhunter API key (`trove_\u2026`) created in the UI.\n* Wherever a `candidate_id` is accepted, `me` means the caller.\n* The same operations are exposed as **MCP tools** over streamable HTTP at `/mcp`;\n  each tool is named after the `operationId` of its REST counterpart.\n",
+    "description": "Trove is a job-search portal shared by **candidates** and their **headhunters**\n(human or AI).\n\n* Authenticate with `Authorization: Bearer <token>`: a session token from\n  `POST /api/auth/login`, or a headhunter API key (`trove_\u2026`) created in the UI.\n* Wherever a `candidate_id` is accepted, `me` means the caller.\n* The same operations are **MCP tools** over streamable HTTP at `/mcp` (headhunters\n  only), generated from this schema: each tool is named after the `operationId` of its\n  REST counterpart.\n",
     "version": "dev"
   },
   "paths": {
@@ -428,6 +428,7 @@
           "users"
         ],
         "summary": "List Users",
+        "description": "Every account, candidates and headhunters (headhunters only).",
         "operationId": "list_users",
         "responses": {
           "200": {
@@ -456,6 +457,7 @@
           "users"
         ],
         "summary": "Create User",
+        "description": "Create a candidate or headhunter account (headhunters only).",
         "operationId": "create_user",
         "requestBody": {
           "content": {
@@ -502,6 +504,7 @@
           "users"
         ],
         "summary": "Update User",
+        "description": "Rename, deactivate or reactivate an account, or set its password (headhunters only).",
         "operationId": "update_user",
         "security": [
           {
@@ -1073,6 +1076,7 @@
           "candidates"
         ],
         "summary": "Delete Base Resume",
+        "description": "Delete the candidate's base resume.",
         "operationId": "delete_base_resume",
         "security": [
           {
@@ -1113,7 +1117,7 @@
           "candidates"
         ],
         "summary": "Get Base Resume Content",
-        "description": "Base resume metadata and extracted plain text, for rewriting by an AI headhunter.",
+        "description": "The candidate's base resume as extracted plain text in text_content, for rewriting by\nan AI headhunter; include_file=true also returns the original file as base64.",
         "operationId": "get_base_resume",
         "security": [
           {
@@ -1173,7 +1177,7 @@
           "jobs"
         ],
         "summary": "Job Options",
-        "description": "Allowed values for status, employment type and work mode, plus categories in use.",
+        "description": "Allowed values for status, employment type and work mode, plus the job categories\nalready in use (reuse them for consistency).",
         "operationId": "get_job_options",
         "responses": {
           "200": {
@@ -1200,7 +1204,7 @@
           "jobs"
         ],
         "summary": "List Jobs",
-        "description": "Jobs visible to the caller: a candidate's own, or all for headhunters.",
+        "description": "Jobs visible to the caller: a candidate's own, or all for headhunters. Filter by\ncandidate, by status, or by a search string matched against title, company, location\nand category.",
         "operationId": "list_jobs",
         "security": [
           {
@@ -1296,7 +1300,7 @@
           "jobs"
         ],
         "summary": "Create Job",
-        "description": "Post a job for a candidate. 409 if that candidate already has the same apply_url.",
+        "description": "Post a job opening for a candidate. fit_score is 1 (poor) to 5 (excellent); explain\nthe score in notes. date_found defaults to today. 409 if that candidate already has a\njob with the same apply_url.",
         "operationId": "create_job",
         "security": [
           {
@@ -1343,6 +1347,7 @@
           "jobs"
         ],
         "summary": "Get Job",
+        "description": "One job posting, including optimized-resume metadata.",
         "operationId": "get_job",
         "security": [
           {
@@ -1389,7 +1394,7 @@
           "jobs"
         ],
         "summary": "Update Job",
-        "description": "Partial update. Candidates may change only `status` and `notes`.",
+        "description": "Change a job posting; only the fields sent are updated, e.g. status \"expired\" or\n\"unavailable\" when the posting closes. Candidates may change only `status` and `notes`.",
         "operationId": "update_job",
         "security": [
           {
@@ -1446,6 +1451,7 @@
           "jobs"
         ],
         "summary": "Delete Job",
+        "description": "Delete a job posting and its optimized resume (headhunters only).",
         "operationId": "delete_job",
         "security": [
           {
@@ -1605,6 +1611,7 @@
           "jobs"
         ],
         "summary": "Delete Optimized Resume",
+        "description": "Remove the optimized resume attached to a job (headhunters only).",
         "operationId": "delete_optimized_resume",
         "security": [
           {
@@ -1646,7 +1653,7 @@
           "jobs"
         ],
         "summary": "Upload Optimized Resume Content",
-        "description": "Same as the multipart upload, but takes JSON text or base64 content.",
+        "description": "Attach a resume rewritten for this specific job, replacing any earlier one. Send\nMarkdown/plain text in content_text, or a PDF/DOCX file in content_base64 (with a\nmatching filename extension). Same as the multipart upload.",
         "operationId": "upload_optimized_resume",
         "security": [
           {
@@ -1703,6 +1710,7 @@
           "jobs"
         ],
         "summary": "Get Optimized Resume Content",
+        "description": "The optimized resume attached to a job, as extracted plain text (and the file as\nbase64 with include_file=true).",
         "operationId": "get_optimized_resume",
         "security": [
           {

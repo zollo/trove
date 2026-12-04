@@ -4,8 +4,8 @@
   "description": "Your job search, organised with your headhunter.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0e0f14",
-  "theme_color": "#2b1b80",
+  "background_color": "#0b1416",
+  "theme_color": "#134e4a",
   "icons": [
     {
       "src": "/icons/icon-192.png",

@@ -19,12 +19,12 @@ ROOT = Path(__file__).resolve().parents[2]
 BRAND = ROOT / "docs" / "brand"
 PUBLIC = ROOT / "frontend" / "public"
 
-GRADIENT = [("0", "#2b1b80"), ("0.55", "#5b1fb0"), ("1", "#7c1fc8")]
-WORD_DARK = [("0", "#a78bfa"), ("1", "#e9d5ff")]
-VIOLET = "#6d28d9"
-INDIGO = "#2b1b80"
-LAVENDER = "#ddd6fe"
-BG_DARK = "#0e0f14"
+GRADIENT = [("0", "#134e4a"), ("0.55", "#0f766e"), ("1", "#0d9488")]
+WORD_DARK = [("0", "#2dd4bf"), ("1", "#99f6e4")]
+TEAL = "#0f766e"
+DEEP_TEAL = "#134e4a"
+MINT = "#99f6e4"
+BG_DARK = "#0b1416"
 
 
 def sparkle(cx: float, cy: float, r: float, k: float = 0.2989) -> Polygon:
@@ -89,7 +89,7 @@ def tile(radius: int = 56, scale: float = 0.8, small: bool = False) -> str:
     rect = f'<rect width="256" height="256" rx="{radius}" fill="url(#tile)"/>'
     inner = (
         f'<g transform="translate(128 128) scale({scale}) translate(-128 -128)">'
-        f"{mark('#ffffff', LAVENDER, small)}</g>"
+        f"{mark('#ffffff', MINT, small)}</g>"
     )
     return rect + inner
 
@@ -138,7 +138,7 @@ def main() -> None:
         "trove-icon-small.svg": small,
         "trove-icon-square.svg": square,
         "trove-icon-maskable.svg": maskable,
-        "trove-mark.svg": svg(mark(INDIGO, VIOLET)),
+        "trove-mark.svg": svg(mark(DEEP_TEAL, TEAL)),
         "trove-mark-black.svg": svg(mark("#000000", "#000000")),
         "trove-mark-white.svg": svg(mark("#ffffff", "#ffffff")),
         "trove-lockup-light.svg": lockup(dark=False),
@@ -182,7 +182,7 @@ def main() -> None:
         "start_url": "/",
         "display": "standalone",
         "background_color": BG_DARK,
-        "theme_color": INDIGO,
+        "theme_color": DEEP_TEAL,
         "icons": icons,
     }
     (PUBLIC / "site.webmanifest").write_text(json.dumps(manifest, indent=2) + "\n")

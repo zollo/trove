@@ -114,7 +114,7 @@ themselves, or you add them under **Settings → People**.
 
 Pass `-f docker-compose.yml` for a real deployment: plain `docker compose up`
 (and `make up`) also loads `docker-compose.override.yml`, a development setup
-with hot reload that points the browser at `http://localhost:8000` and won't
+with hot reload whose frontend calls the API on `http://localhost:8000` and won't
 work behind a public hostname.
 
 Settings to review in `.env`:
@@ -142,12 +142,13 @@ create or from `secrets` in your values. `BOOTSTRAP_HEADHUNTER_PASSWORD` and
 `GOOGLE_CLIENT_SECRET` can go in the same Secret:
 
 ```bash
-kubectl create secret generic trove-secrets \
+kubectl create namespace trove
+kubectl -n trove create secret generic trove-secrets \
   --from-literal=SECRET_KEY="$(openssl rand -hex 32)" \
   --from-literal=POSTGRES_PASSWORD="$(openssl rand -hex 16)" \
   --from-literal=BOOTSTRAP_HEADHUNTER_PASSWORD="$(openssl rand -hex 12)"
 
-helm install trove oci://ghcr.io/zollo/charts/trove --version <release> \
+helm install trove oci://ghcr.io/zollo/charts/trove -n trove --version <release> \
   --set existingSecret=trove-secrets \
   --set ingress.enabled=true --set ingress.hosts[0]=trove.example.com \
   --set config.CORS_ORIGINS=https://trove.example.com \

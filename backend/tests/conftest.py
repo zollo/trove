@@ -5,6 +5,8 @@ import asyncio
 import os
 import tempfile
 
+import bcrypt
+
 # Must be set before the app (and its settings/engine) is imported.
 _DB_DIR = tempfile.mkdtemp(prefix="trove-test-")
 # TROVE_TEST_DATABASE_URL runs the suite against a real Postgres instead.
@@ -15,6 +17,11 @@ os.environ["DB_NULL_POOL"] = "true"
 os.environ["BOOTSTRAP_HEADHUNTER_EMAIL"] = "hh@example.com"
 os.environ["BOOTSTRAP_HEADHUNTER_PASSWORD"] = "hunter-password"
 os.environ["SECRET_KEY"] = "test-secret-key-that-is-long-enough-for-hs256"
+
+# Hash at bcrypt's lowest cost: the default takes ~0.2 s per sign-up and sign-in, which was
+# most of the suite's run time.
+_gensalt = bcrypt.gensalt
+bcrypt.gensalt = lambda rounds=4, prefix=b"2b": _gensalt(4, prefix)
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
